@@ -33,8 +33,8 @@ try {
 
 async function rpc(fn, datos) {
   const corte = new AbortController(),
-    reloj = setTimeout(() => corte.abort(), 12000);
-  let r;
+    reloj = setTimeout(() => corte.abort(), 25000);
+  let r, txt;
   try {
     r = await fetch(`${window.ENCENDEME.url}/rest/v1/rpc/${fn}`, {
       method: 'POST',
@@ -42,12 +42,12 @@ async function rpc(fn, datos) {
       headers: { apikey: window.ENCENDEME.anon, 'Content-Type': 'application/json' },
       body: JSON.stringify(datos)
     });
+    txt = await r.text(); // acá adentro: la conexión también se puede cortar a mitad de la respuesta
   } catch {
     throw new Error('RED');
   } finally {
     clearTimeout(reloj);
   }
-  const txt = await r.text();
   let j = null;
   try {
     j = JSON.parse(txt);
@@ -59,6 +59,13 @@ async function rpc(fn, datos) {
   return j;
 }
 
+// Una pestaña que quedó abierta con la versión anterior todavía puede mandar "huella", que ahora es "luna"
+const alDia = (r) => {
+  r?.cohetes?.forEach((c) => {
+    if (c.forma === 'huella') c.forma = 'luna';
+  });
+  return r;
+};
 const real = {
   crear: (nombre, estilo) =>
     rpc('crear_cielo', {
@@ -69,11 +76,11 @@ const real = {
   ver: async (slug) => {
     const r = await rpc('ver_cielo', { p_slug: slug });
     if (!r) throw new Error('NO_EXISTE');
-    return r;
+    return alDia(r);
   },
   dejar: (slug, c) =>
     rpc('dejar_cohete', { p_slug: slug, p_de: c.de, p_mensaje: c.mensaje, p_forma: c.forma, p_color: c.color }),
-  mio: (codigo) => rpc('mi_cielo', { p_codigo: codigo }),
+  mio: async (codigo) => alDia(await rpc('mi_cielo', { p_codigo: codigo })),
   vestir: (codigo, estilo) => rpc('vestir_cielo', { p_codigo: codigo, p_estilo: estilo }),
   borrarCohete: (codigo, id) => rpc('borrar_cohete', { p_codigo: codigo, p_id: id }),
   borrarCielo: (codigo) => rpc('borrar_cielo', { p_codigo: codigo })
@@ -87,10 +94,10 @@ const ejemplo = () =>
     ['La Tana', 'Te deseo menos lunes y más viernes.', 'sauce', 'plata'],
     ['Mamá', 'Estoy orgullosa de vos. Comé bien y abrigate, aunque sea enero.', 'estrella', 'menta'],
     ['Fede', 'El año que viene la rompemos. Ya vas a ver.', 'anillo', 'violeta'],
-    ['Luna, tu perra', 'Gracias por los cohetes sin ruido. Guau.', 'huella', 'celeste']
+    ['Juli', 'Que este año nos veamos más seguido, aunque sea para un mate.', 'luna', 'celeste']
   ].map(([de, mensaje, forma, color], i) => ({ id: i + 1, de, mensaje, forma, color }));
 const prueba = {
-  cielo: guardado.leer('demo2') || {
+  cielo: alDia(guardado.leer('demo2')) || {
     slug: 'leni-ejem',
     codigo: 'demo1234demo1234',
     nombre: 'Leni',

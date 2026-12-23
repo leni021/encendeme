@@ -1,10 +1,22 @@
-// Compartir la foto de la terraza en historias.
+// Compartir la foto de la terraza.
 // Una web no puede elegir la app por la persona: lo más directo que existe es abrir el menú del
-// celular con la foto ya cargada. Donde eso no anda, se ofrece el mejor camino para ese equipo.
+// celular con la foto ya cargada. WhatsApp e Instagram van por separado porque el link funciona distinto:
+//   - estado de WhatsApp: la foto viaja con el mensaje y el link escritos, y ese link se toca.
+//   - historia de Instagram: un link escrito no se toca; se copia y una guía muestra cómo pegarlo con el sticker.
+// Donde el menú no anda, se ofrece el mejor camino para ese equipo.
 const AGENTE = navigator.userAgent,
   ES_ANDROID = /Android/i.test(AGENTE),
   ES_IOS = /iPhone|iPad|iPod/.test(AGENTE) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const EN_APP = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|Bytedance|TikTok|Snapchat|Pinterest|Line\//i.test(AGENTE); // navegador interno de una red
+// ¿Se puede abrir el menú con una foto? En la compu no se usa: las historias se suben desde el celular
+const MENU = (() => {
+  try {
+    const f = new File([''], 'a.jpg', { type: 'image/jpeg' });
+    return (ES_ANDROID || ES_IOS) && !!navigator.share && !!navigator.canShare?.({ files: [f] });
+  } catch {
+    return false;
+  }
+})();
 const bajadas = window.claude?.use?.('downloads'); // solo existe en la vista previa
 
 // ---------- La foto ----------
@@ -31,41 +43,38 @@ async function hacerFoto(modo = 'invitar') {
       /* sigue con la letra del sistema */
     }
     const lienzo = document.createElement('canvas');
-    dibujarHistoria(
-      lienzo,
-      { nombre: cielo.nombre, modo, cohetes: cielo.cohetes, cantidad: cielo.cantidad, link: link() },
-      motor
-    );
+    dibujarHistoria(lienzo, { modo, cohetes: cielo.cohetes, cantidad: cielo.cantidad }, motor);
     const blob = await new Promise((r) => lienzo.toBlob(r, 'image/jpeg', 0.93)),
       nombre = `encendeme-${cielo.slug}.jpg`,
       archivo = new File([blob], nombre, { type: 'image/jpeg' });
     if (foto) URL.revokeObjectURL(foto.url);
-    let puede = false;
-    try {
-      puede = !!navigator.share && !!navigator.canShare?.({ files: [archivo] });
-    } catch {
-      /* no se puede */
-    }
-    foto = { clave, blob, nombre, archivo, puede, url: URL.createObjectURL(blob) };
+    foto = { clave, blob, nombre, archivo, modo, puede: MENU, url: URL.createObjectURL(blob) };
     haciendo = null;
     return foto;
   })();
   haciendo = { clave, p };
+  p.catch(() => (haciendo = null)); // si falló, la próxima vez prueba de nuevo
   return p;
 }
 
 // ---------- Acciones ----------
 // Tiene que correr entera dentro del toque: el navegador no deja abrir el menú después de una espera.
-function abrirMenu(f) {
+function abrirMenu(f, destino) {
+  const solaFoto = { files: [f.archivo] },
+    conLink = { ...solaFoto, text: tx('estadoTexto', { link: link() }) };
+  let datos = solaFoto;
   copiarCallado(link());
-  navigator.share({ files: [f.archivo] }).then(
-    () => avisar(tx('pegaLink')),
+  try {
+    if (destino === 'estado' && navigator.canShare(conLink)) datos = conLink;
+  } catch {
+    /* va la foto sola: el link igual queda copiado */
+  }
+  navigator.share(datos).then(
+    () => avisar(tx(destino === 'historia' ? 'pegaLink' : 'linkCopiado')),
     (e) => {
-      if (e.name === 'AbortError') avisar(tx('linkCopiado'));
-      else {
-        f.puede = false;
-        verFoto(f.modo);
-      }
+      if (e.name === 'AbortError') return;
+      f.puede = false;
+      verFoto(f.modo);
     }
   );
 }
@@ -76,10 +85,20 @@ function copiarCallado(t) {
     /* sin portapapeles */
   }
 }
-async function compartir(modo = 'invitar') {
-  if (foto?.clave === claveFoto(modo) && foto.puede) return abrirMenu(foto); // ya está lista: directo
+function compartir(modo = 'invitar', destino) {
+  const lista = foto?.clave === claveFoto(modo) && foto.puede;
+  if (!lista) return verFoto(modo); // todavía se está armando, o este equipo va por otro camino
+  if (destino === 'historia') return guiaInstagram(foto);
+  if (destino === 'estado' || modo === 'resumen') return abrirMenu(foto, destino);
   return verFoto(modo);
 }
+const duo = (modo = 'invitar') =>
+  h(
+    'div',
+    { class: 'duo' },
+    boton(tx('estado'), () => compartir(modo, 'estado'), 'charla'),
+    boton(tx('historia'), () => compartir(modo, 'historia'), 'camara')
+  );
 async function guardarFoto(f) {
   const d = await Promise.race([Promise.resolve(bajadas), espera(1500)]).catch(() => null);
   if (d) {
@@ -103,7 +122,9 @@ const enNavegador = () => {
   const u = SITIO + '/#k=' + mio.codigo;
   return ES_ANDROID
     ? `intent://${u}#Intent;scheme=https;action=android.intent.action.VIEW;package=com.android.chrome;end`
-    : 'x-safari-https://' + u;
+    : /Instagram/.test(AGENTE)
+      ? 'instagram://extbrowser/?url=' + encodeURIComponent('https://' + u)
+      : 'x-safari-https://' + u;
 };
 const CAMARA = ES_ANDROID
   ? 'intent://story-camera#Intent;package=com.instagram.android;scheme=instagram;end'
@@ -131,13 +152,10 @@ function ponerQR(donde, texto) {
   document.head.append(s);
 }
 
-// ---------- Hoja con la foto en grande ----------
-async function verFoto(modo = 'invitar') {
-  const d = $('hoja'),
-    invita = modo !== 'resumen',
-    marco = h('div', { class: 'foto espera' }),
-    lado = h('div', { class: 'opcion' });
-  d.setAttribute('aria-label', tx('fotoLista'));
+// ---------- Hojas ----------
+function abrirHoja(titulo, ...partes) {
+  const d = $('hoja');
+  d.setAttribute('aria-label', titulo);
   d.onclose = null;
   d.onclick = (e) => {
     if (e.target === d) d.close();
@@ -149,21 +167,52 @@ async function verFoto(modo = 'invitar') {
       h(
         'div',
         { class: 'cabeza' },
-        h('h1', {}, tx('fotoLista')),
+        h('h1', {}, titulo),
         h(
           'button',
           { type: 'button', class: 'cruz', 'aria-label': tx('cerrar'), onclick: () => d.close() },
           icono('cerrar')
         )
       ),
-      marco,
-      lado
+      ...partes
     )
   );
   if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+
+// Instagram solo deja tocar un link si va en su sticker: tres pasos, con la foto al lado
+function guiaInstagram(f) {
+  copiarCallado(link());
+  abrirHoja(
+    tx('igTitulo'),
+    h(
+      'div',
+      { class: 'guia' },
+      h('div', { class: 'foto' }, h('img', { src: f.url, alt: tx('imgAlt') })),
+      h('ol', {}, ...[1, 2, 3].map((n) => h('li', {}, tx('igPaso' + n))))
+    ),
+    h(
+      'div',
+      { class: 'opcion' },
+      boton(tx('igIr'), () => abrirMenu(f, 'historia'), 'camara'),
+      h('p', { class: 'chico', style: 'text-align:center' }, tx('igNota'))
+    )
+  );
+}
+
+// La foto en grande, con lo que se puede hacer en cada equipo
+async function verFoto(modo = 'invitar') {
+  const invita = modo !== 'resumen',
+    marco = h('div', { class: 'foto espera' }),
+    lado = h('div', { class: 'opcion' });
+  abrirHoja(tx('fotoLista'), marco, lado);
   await espera(60);
-  const f = await hacerFoto(modo);
-  f.modo = modo;
+  const f = await hacerFoto(modo).catch(() => null);
+  if (!f) {
+    marco.remove();
+    return lado.replaceChildren(boton(tx('copiarLink'), () => copiar(link(), tx('linkCopiado')), 'copiar'));
+  }
   marco.classList.remove('espera');
   marco.replaceChildren(h('img', { src: f.url, alt: tx('imgAlt') }));
   const guardar = (clase = 'dos') => boton(tx('guardarFoto'), () => guardarFoto(f), 'bajar', clase),
@@ -173,18 +222,13 @@ async function verFoto(modo = 'invitar') {
   const irA = (txt, u, ico, clase = '') => h('a', { class: 'btn ' + clase, href: u }, icono(ico), txt);
   if (f.puede)
     lado.replaceChildren(
-      boton(tx('historias'), () => abrirMenu(f), 'compartir'),
+      invita ? duo(modo) : boton(tx('historias'), () => abrirMenu(f), 'compartir'),
       t(invita ? 'fotoTxt' : 'fotoTxtRes'),
       par(guardar(), copia())
     );
   else if (EN_APP && (ES_ANDROID || ES_IOS) && mio) {
     const nav = ES_ANDROID ? 'Chrome' : 'Safari';
-    lado.replaceChildren(
-      t('enAppTxt', { nav }),
-      irA(tx('abrirNav', { nav }), enNavegador(), 'globo'),
-      par(copia(), guardar()),
-      h('p', { class: 'chico' }, tx('apretada'))
-    );
+    lado.replaceChildren(t('enAppTxt', { nav }), irA(tx('abrirNav', { nav }), enNavegador(), 'globo'), copia());
   } else if (ES_ANDROID || ES_IOS)
     lado.replaceChildren(
       t('guardaSube'),

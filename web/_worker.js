@@ -43,7 +43,7 @@ export default {
           e.setAttribute('content', v);
         }
       });
-    const w = new HTMLRewriter().on('meta[property="og:image"]', poner(url.origin + '/portada.jpg'));
+    const w = new HTMLRewriter().on('meta[property="og:image"]', poner(url.origin + '/portada.jpg?v=2'));
     if (nombre)
       w.on('meta[property="og:title"]', poner(`Dejale un cohete a ${nombre}`)).on('title', {
         element(e) {

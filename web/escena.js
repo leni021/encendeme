@@ -1,4 +1,4 @@
-// La terraza en 3D: cartel con el nombre, cohetes en botellas, el perro y la ciudad atrás.
+// La terraza en 3D: cartel con el nombre, cohetes en el piso y la ciudad atrás.
 // Los fuegos se dibujan en el canvas de atrás (motor.js); acá iluminan la escena.
 import { T, PI, sin, cos, min, max, exp, suave, mate, pintada, soldar, plano, losa, tubo } from './piezas.js';
 import { hacerJuguetes, repartir, VISIBLES } from './juguetes.js';
@@ -29,6 +29,7 @@ class Mundo {
     r.toneMappingExposure = 1.02;
     r.shadowMap.enabled = true;
     r.shadowMap.type = T.PCFSoftShadowMap;
+    r.shadowMap.autoUpdate = false;
     this.pr = min(1.75, devicePixelRatio || 1);
     this.lentos = 0;
     const s = (this.s = new T.Scene());
@@ -58,13 +59,11 @@ class Mundo {
       return l;
     });
     this.letras = [];
-    this.bichos = {};
     this.volando = [];
     this.yaw = 0;
     this.pitch = 0;
     this.giro = 0;
     this.arrastre = 0;
-    this.mira = { x: 0, y: 0.3 };
     this.punta = { x: 0, y: 0 };
     this.f = null;
     this.t = 0;
@@ -99,7 +98,6 @@ class Mundo {
       }
       this.fondos[e.fondo].visible = true;
     }
-    for (const q of ['perro', 'gato']) if (a[q] !== e[q]) this.armarBicho(q, e[q], !!a[q]);
     if (a.cartel !== e.cartel || a.luces !== e.luces || a.lugar !== e.lugar) {
       this.pintar();
       if (a.cartel && a.luces !== e.luces)
@@ -424,7 +422,7 @@ class Mundo {
     this.cartelG.add(this.patas);
     this.anchoViga = 1;
     this.formas = new Map();
-    this.foquito = new T.SphereGeometry(0.04, 12, 8);
+    this.foquito = new T.SphereGeometry(0.04, 6, 4);
     this.brillo = new T.PointLight('#cfe2ff', 3, 7, 1.6);
     this.brillo.position.set(0, 1.3, 1.5);
     this.cartelG.add(this.brillo);
@@ -878,197 +876,6 @@ class Mundo {
     this.etiquetaTx.needsUpdate = true;
   }
 
-  // ---------- perro ----------
-  armarBicho(cual, tipo, saluda) {
-    if (this.bichos[cual]) this.s.remove(this.bichos[cual].g);
-    const e = new T.SphereGeometry(1, 28, 20),
-      gato = cual === 'gato',
-      g = new T.Group(),
-      piel = pintada({ roughness: 0.85 }),
-      w = (this.bichos[cual] = {
-        g,
-        gato,
-        y: saluda ? 0.01 : 0,
-        v: saluda ? 2.4 : 0,
-        contento: saluda ? this.t + 1.6 : 0,
-        fase: gato ? 2.1 : 0
-      });
-    // B = pelo, N = manchas y orejas, P = pecho, hocico y patas
-    const [B, N, P, C] = (gato
-      ? {
-          blancoynegro: ['#f7f8fb', '#1b1e27', '#f7f8fb', COLORES.menta],
-          gris: ['#8a94a8', '#667085', '#f4f6fa', COLORES.menta],
-          naranja: ['#c9743c', '#9c4f22', '#f6ebe1', COLORES.menta],
-          negro: ['#252832', '#14161c', '#252832', COLORES.menta]
-        }
-      : {
-          manchas: ['#f7f8fb', '#1b1e27', '#f7f8fb', COLORES.celeste],
-          caramelo: ['#b9763f', '#8f5529', '#f1e3d3', COLORES.celeste],
-          negro: ['#262932', '#17191f', '#e9ecf2', COLORES.violeta]
-        })[tipo] || ['#fff', '#fff', '#fff', '#fff'];
-    const malla = (p, m = piel) => {
-      const x = new T.Mesh(soldar(p), m);
-      x.castShadow = true;
-      x.userData.bicho = w;
-      return x;
-    };
-    g.add(
-      malla([
-        [e, B, [0, 0.42, 0], [-0.22, 0, 0], [0.27, 0.39, 0.25]],
-        [e, P, [0, 0.5, 0.1], [0, 0, 0], [0.215, 0.27, 0.19]],
-        [e, gato && tipo !== 'blancoynegro' ? B : N, [0.07, 0.4, -0.11], [-0.3, 0, 0.15], [0.225, 0.26, 0.2]],
-        [e, B, [-0.21, 0.19, 0.02], [0, 0, 0.1], [0.135, 0.19, 0.2]],
-        [e, B, [0.21, 0.19, 0.02], [0, 0, -0.1], [0.135, 0.19, 0.2]],
-        [e, P, [-0.22, 0.06, 0.2], [0, 0, 0], [0.09, 0.06, 0.14]],
-        [e, P, [0.22, 0.06, 0.2], [0, 0, 0], [0.09, 0.06, 0.14]],
-        [new T.CapsuleGeometry(0.068, 0.3, 6, 14), B, [-0.1, 0.23, 0.23]],
-        [new T.CapsuleGeometry(0.068, 0.3, 6, 14), B, [0.1, 0.23, 0.23]],
-        [e, P, [-0.1, 0.05, 0.28], [0, 0, 0], [0.085, 0.055, 0.115]],
-        [e, P, [0.1, 0.05, 0.28], [0, 0, 0], [0.085, 0.055, 0.115]]
-      ])
-    );
-    const collar = new T.Mesh(new T.TorusGeometry(0.17, 0.034, 12, 30), mate(C, { roughness: 0.4 }));
-    collar.rotation.x = PI / 2 - 0.12;
-    collar.position.set(0, 0.72, 0.03);
-    const chapita = new T.Mesh(
-      new T.CylinderGeometry(0.05, 0.05, 0.015, 18),
-      mate('#fff', { metalness: 0.8, roughness: 0.2 })
-    );
-    chapita.rotation.x = PI / 2;
-    chapita.position.set(0, 0.65, 0.215);
-    g.add(collar, chapita);
-    const c = (w.cabeza = new T.Group());
-    c.position.set(0, 0.8, 0.03);
-    g.add(c);
-    c.add(
-      malla([
-        [e, B, [0, 0.15, 0.01], [0, 0, 0], [0.255, 0.235, 0.235]],
-        ...(tipo === 'blancoynegro'
-          ? [-1, 1].map((l) => [e, N, [0.125 * l, 0.2, 0.015], [0, 0.15 * l, -0.25 * l], [0.14, 0.19, 0.222]])
-          : []),
-        ...(gato
-          ? [
-              [e, P, [-0.045, 0.07, 0.2], [0, 0, 0], [0.07, 0.055, 0.06]],
-              [e, P, [0.045, 0.07, 0.2], [0, 0, 0], [0.07, 0.055, 0.06]],
-              [e, '#e08f8a', [0, 0.11, 0.262], [0, 0, 0], [0.026, 0.018, 0.016]],
-              ...(tipo === 'blancoynegro'
-                ? []
-                : [-0.09, 0, 0.09].map((x) => [e, N, [x, 0.33, 0.1], [0.7, 0, 0], [0.018, 0.012, 0.075]])),
-              ...[-1, 1].flatMap((l) =>
-                [0, 1].map((n) => [
-                  new T.BoxGeometry(0.2, 0.006, 0.006),
-                  '#ffffff',
-                  [0.17 * l, 0.075 - n * 0.035, 0.22],
-                  [0, 0.5 * l, (n ? -0.12 : 0.1) * l]
-                ])
-              )
-            ]
-          : [
-              ...(tipo === 'manchas' ? [[e, N, [0.115, 0.2, 0.07], [0, 0.2, -0.2], [0.155, 0.17, 0.18]]] : []),
-              [e, P, [0, 0.075, 0.2], [0, 0, 0], [0.125, 0.095, 0.16]],
-              [e, '#14161c', [0, 0.125, 0.35], [0, 0, 0], [0.048, 0.036, 0.034]],
-              [e, '#d98f86', [0, 0.015, 0.29], [0.5, 0, 0], [0.036, 0.014, 0.06]]
-            ])
-      ])
-    );
-    w.orejas = [-1, 1].map((l) => {
-      const o = new T.Group();
-      if (gato) {
-        o.position.set(0.14 * l, 0.31, 0);
-        o.add(
-          malla([
-            [
-              new T.ConeGeometry(0.095, 0.19, 14),
-              tipo === 'blancoynegro' ? N : B,
-              [0, 0.06, 0],
-              [0, 0, -0.22 * l],
-              [1, 1, 0.6]
-            ],
-            [new T.ConeGeometry(0.055, 0.12, 12), '#d9a09b', [0, 0.05, 0.035], [0, 0, -0.22 * l], [1, 1, 0.5]]
-          ])
-        );
-      } else {
-        o.position.set(0.19 * l, 0.27, 0);
-        o.add(malla([[e, N, [0.055 * l, -0.12, 0], [0, 0, 0.28 * l], [0.062, 0.17, 0.1]]]));
-      }
-      c.add(o);
-      return o;
-    });
-    // Orejeras: los cohetes no hacen ruido, pero que se note que están tranquilos
-    const vincha = new T.TorusGeometry(gato ? 0.285 : 0.315, 0.026, 10, 36, PI),
-      copa = new T.CylinderGeometry(0.115, 0.13, 0.075, 30),
-      funda = new T.TorusGeometry(0.106, 0.034, 12, 30),
-      lado = gato ? 0.27 : 0.305,
-      zo = gato ? 0.05 : 0.03;
-    c.add(
-      malla(
-        [
-          [vincha, C, [0, gato ? 0.15 : 0.145, zo], [0, 0, 0], [1, gato ? 1.02 : 0.98, 1]],
-          ...[-1, 1].flatMap((l) => [
-            [copa, C, [(lado + 0.03) * l, 0.14, zo], [0, 0, (-PI / 2) * l]],
-            [funda, '#f7f8fb', [lado * l, 0.14, zo], [0, PI / 2, 0]],
-            [new T.CylinderGeometry(0.05, 0.05, 0.012, 24), '#f7f8fb', [(lado + 0.068) * l, 0.14, zo], [0, 0, PI / 2]]
-          ])
-        ],
-        mate('#ffffff', { vertexColors: true, roughness: 0.42 })
-      )
-    );
-    const ojo = mate(gato ? '#0c3b35' : '#05060a', { roughness: 0.05, envMapIntensity: 3 }),
-      luz = new T.MeshBasicMaterial({ color: '#fff' });
-    w.ojos = [-1, 1].map((l) => {
-      const o = new T.Group();
-      o.position.set(0.095 * l, 0.185, 0.222);
-      const a = new T.Mesh(e, ojo),
-        b = new T.Mesh(e, luz);
-      a.scale.set(gato ? 0.044 : 0.036, gato ? 0.05 : 0.042, 0.026);
-      b.scale.setScalar(0.011);
-      b.position.set(-0.01, 0.016, 0.022);
-      if (gato || tipo === 'negro' || (tipo === 'manchas' && l === 1)) {
-        const aro = new T.Mesh(e, mate(gato ? '#bff0de' : '#4a5163'));
-        aro.scale.set(gato ? 0.054 : 0.044, gato ? 0.058 : 0.05, 0.02);
-        aro.position.z = -0.004;
-        o.add(aro);
-      }
-      o.add(a, b);
-      c.add(o);
-      return o;
-    });
-    w.cola = new T.Group();
-    w.cola.position.set(0, 0.16, -0.2);
-    w.cola.add(
-      gato
-        ? malla([
-            [
-              new T.TubeGeometry(
-                new T.CatmullRomCurve3(
-                  [
-                    [0, 0, 0],
-                    [0.16, 0.04, -0.16],
-                    [0.3, 0.28, -0.16],
-                    [0.24, 0.56, -0.12],
-                    [0.34, 0.74, -0.1]
-                  ].map((p) => new T.Vector3(...p))
-                ),
-                30,
-                0.043,
-                10
-              ),
-              tipo === 'blancoynegro' ? N : B
-            ],
-            [e, tipo === 'blancoynegro' ? P : N, [0.34, 0.74, -0.1], [0, 0, 0], [0.05, 0.06, 0.05]]
-          ])
-        : malla([
-            [new T.CapsuleGeometry(0.045, 0.3, 6, 12), B, [0, 0.15, -0.09], [-0.5, 0, 0]],
-            [e, N, [0, 0.32, -0.18], [0, 0, 0], [0.052, 0.07, 0.055]]
-          ])
-    );
-    g.add(w.cola);
-    g.visible = !/^sin/.test(tipo);
-    g.rotation.y = gato ? 0.42 : -0.42;
-    g.scale.setScalar(gato ? 0.84 : 1);
-    this.s.add(g);
-  }
-
   // ---------- encuadre y dibujo ----------
   encuadrar(dt, W, H, f) {
     if (!this.f) this.f = { ...f };
@@ -1128,36 +935,22 @@ class Mundo {
     l.color.set(b.hex);
     l.intensity = 30 * min(1.2, b.R / 110) * (b.tenue ? 0.55 : 1);
     l.position.set((b.x - f.x - f.w / 2) * this.u, 4.2, 1.2);
-    this.mira = { x: max(-1, min(1, ((b.x - f.x - f.w / 2) / f.w) * 2)), y: 1, hasta: this.t + 1.6 };
   }
   tocar(px, py) {
-    // true si se tocó una letra o el perro
+    // true si se tocó una letra
     const r = this.lienzo.getBoundingClientRect(),
       v = new T.Vector2(((px - r.left) / r.width) * 2 - 1, 1 - ((py - r.top) / r.height) * 2);
     this.rayo.setFromCamera(v, this.cam);
-    const q = this.rayo
+    const l = this.rayo
       .intersectObjects(
-        [
-          ...Object.values(this.bichos)
-            .filter((w) => w.g.visible)
-            .map((w) => w.g),
-          ...this.letras.filter((l) => !l.chau).map((l) => l.g)
-        ],
+        this.letras.filter((l) => !l.chau).map((l) => l.g),
         true
       )
-      .find((h) => h.object.userData.letra || h.object.userData.bicho);
-    if (!q) return false;
-    const l = q.object.userData.letra;
-    if (l) {
-      l.v = 5.2;
-      l.y = max(l.y, 0.01);
-      l.vuelta = this.t;
-    } else {
-      const w = q.object.userData.bicho;
-      w.v = 3.4;
-      w.contento = this.t + 2.5;
-      w.y = max(w.y, 0.01);
-    }
+      .find((h) => h.object.userData.letra)?.object.userData.letra;
+    if (!l) return false;
+    l.v = 5.2;
+    l.y = max(l.y, 0.01);
+    l.vuelta = this.t;
     return true;
   }
   medir(W, H) {
@@ -1172,22 +965,28 @@ class Mundo {
     if (W !== this.W || H !== this.H) this.medir(W, H);
     this.mover(dt);
     this.encuadrar(dt, W, H, foco);
+    this.r.shadowMap.needsUpdate = (this.nro = (this.nro || 0) + 1) % 3 === 0; // las sombras, cada tres cuadros
     this.r.render(this.s, this.cam);
     this.ritmo(t);
   }
   ritmo(t) {
     // si el celular no llega, baja la definición y después las sombras
-    if (this.previo && t - this.previo < 0.5) {
-      this.lentos = this.lentos * 0.96 + (t - this.previo) * 0.04;
-      this.cuantos = (this.cuantos || 0) + 1;
-    }
+    const d = t - (this.previo ?? t);
     this.previo = t;
-    if ((this.cuantos || 0) < 70 || this.lentos < 0.027) return;
-    this.cuantos = 0;
+    this.desde ??= t + 2; // los primeros segundos no cuentan: está armando la escena
+    if (t < this.desde || d > 2) return;
+    this.suma = (this.suma || 0) + d;
+    this.cuantos = (this.cuantos || 0) + 1;
+    if (this.suma < 1.5 || this.cuantos < 3) return;
+    const lento = this.suma / this.cuantos;
+    this.suma = this.cuantos = 0;
+    if (lento < 0.027) return;
     if (this.pr > 1) {
-      this.pr = max(1, this.pr - 0.4);
+      this.pr = lento > 0.06 ? 1 : max(1, this.pr - 0.4);
       this.medir(this.W, this.H);
-    } else if (this.r.shadowMap.enabled) {
+    }
+    if (lento <= 0.06 && this.pr > 1) return;
+    if (this.r.shadowMap.enabled) {
       this.r.shadowMap.enabled = false;
       this.s.traverse((o) => {
         if (o.material)
@@ -1195,7 +994,10 @@ class Mundo {
             m.needsUpdate = true;
           });
       });
-    } else this.motor.lento = true;
+    } else if (!this.motor.lento) {
+      this.motor.lento = true;
+      this.motor.medir();
+    }
   }
   mover(dt) {
     const t = this.t,
@@ -1215,12 +1017,6 @@ class Mundo {
     S.visible = this.verCartel > 0.02;
     const e = this.escala || 1;
     S.scale.setScalar(max(0.001, e * this.verCartel));
-    S.position.x = this.corre = suave(
-      this.corre ?? 0,
-      this.bichos.gato?.g.visible ? 0 : this.bichos.perro?.g.visible ? -0.42 : 0,
-      8,
-      dt
-    );
     const pie = PIE / e,
       vivas = this.letras.filter((l) => !l.chau && l.ch !== ' ').length;
     this.anchoViga = suave(this.anchoViga, vivas ? this.anchoCartel + 0.16 : 0.6, 10, dt);
@@ -1324,7 +1120,7 @@ class Mundo {
     for (const k in this.filas3) this.filas3[k].n = 0;
     lista.forEach((c, i) => {
       const id = c.lugar ?? i,
-        r = this.reparto[(M.total ? total - 1 - id : lista.length - 1 - i) + invita] || this.reparto[0];
+        r = this.reparto[(M.total ? M.total - 1 - id : lista.length - 1 - i) + invita] || this.reparto[0];
       vivos.add(id);
       let p = this.sitios.get(id);
       if (!p)
@@ -1409,50 +1205,6 @@ class Mundo {
       this.grande.rotation.y = (q ? -0.1 : -0.08 + sin(t * 0.7) * 0.22) + this.giro * 2;
       this.tarjeta.rotation.z = -0.09 + (q ? 0 : sin(t * 1.9) * 0.05);
     }
-    // perro y gato
-    const arriba = this.mira.hasta > t,
-      B = this.bichos,
-      dos = B.perro?.g.visible && B.gato?.g.visible;
-    for (const w of Object.values(B)) {
-      if (w.v || w.y) {
-        w.v -= 13 * dt;
-        w.y += w.v * dt;
-        if (w.y <= 0) w.y = w.v = 0;
-      }
-      const l = w.gato ? -1 : 1;
-      w.g.position.set(
-        modo === 'cohete' ? (w.gato ? -1.42 : 1.42) : 2.16 * l,
-        w.y,
-        modo === 'cohete' ? 0.35 : w.gato ? 1.08 : 1
-      );
-      if (q) continue;
-      const f = w.fase,
-        mx = arriba
-          ? this.mira.x
-          : dos && sin(t * 0.31) > 0.72
-            ? -l * 0.9
-            : this.punta.x * 0.9 + sin(t * 0.5 + f) * 0.25,
-        my = arriba ? 0.42 : this.punta.y * 0.3 + sin(t * 0.8 + f) * 0.04,
-        fiestaB = w.contento > t || fiesta;
-      w.cabeza.rotation.y = suave(w.cabeza.rotation.y, 0.3 * l + mx * 0.6, 6, dt);
-      w.cabeza.rotation.x = suave(w.cabeza.rotation.x, -my, 6, dt);
-      w.cabeza.rotation.z = suave(
-        w.cabeza.rotation.z,
-        arriba ? 0.16 * (mx > 0 ? -1 : 1) : sin(t * 0.37 + f) * 0.08,
-        5,
-        dt
-      );
-      w.cola.rotation.z = w.gato
-        ? sin(t * (fiestaB ? 6 : 1.7)) * 0.24
-        : sin(t * (fiestaB ? 24 : 7)) * (fiestaB ? 0.75 : 0.38);
-      w.orejas.forEach((a, i) => {
-        a.rotation.z = (i ? 1 : -1) * (w.gato ? 0.4 : 1) * (w.y * 1.3 + (arriba ? 0.12 : 0));
-      });
-      const parpadea = (t + f) % 3.7 < 0.12 ? 0.1 : 1;
-      w.ojos.forEach((a) => {
-        a.scale.y = parpadea;
-      });
-    }
   }
   // Una foto de la escena para la imagen de historias. f = dónde tiene que entrar la terraza.
   foto(w, h, f, ajustes = {}) {
@@ -1487,12 +1239,6 @@ class Mundo {
     }
     this.yaw = -0.13;
     this.pitch = 0;
-    Object.values(this.bichos).forEach((w) => {
-      w.cabeza.rotation.set(-0.12, w.gato ? 0.1 : -0.1, 0.08);
-      w.ojos.forEach((a) => {
-        a.scale.y = 1;
-      });
-    });
     this.destellos[0].color.set(COLORES.violeta);
     this.destellos[0].position.set(-3, 4, 1);
     this.destellos[0].intensity = 7;
@@ -1500,7 +1246,9 @@ class Mundo {
     this.destellos[1].position.set(3, 4, 1);
     this.destellos[1].intensity = 7;
     this.encuadrar(1, w, h, f);
+    this.r.shadowMap.needsUpdate = true;
     this.r.render(this.s, this.cam);
+    this.r.shadowMap.needsUpdate = true;
     this.r.render(this.s, this.cam); // dos veces: la primera sube las posiciones nuevas
     const q = document.createElement('canvas');
     q.width = w;

@@ -89,7 +89,10 @@ function conTeclado() {
     fija = document.body.classList.contains('fija');
   const si = chico.matches && fija && escribe && (tapa > 120 || v.height < 520) && v.scale < 1.05;
   document.body.classList.toggle('teclado', si);
-  document.documentElement.style.setProperty('--alto', si ? v.height + 'px' : '100svh');
+  document.body.classList.toggle('acostado', si && v.height < 200);
+  document.body.classList.toggle('bajito', si && v.height < 300); // casi no queda lugar: primero lo que se escribe
+  if (si) document.documentElement.style.setProperty('--alto', v.height + 'px');
+  else document.documentElement.style.removeProperty('--alto');
   if (si) {
     scrollTo(0, 0);
     requestAnimationFrame(() => {
@@ -140,7 +143,7 @@ function pantalla({ clase = '', escena = 'cartel', intro = [], hoja = [], abajo 
   vista++;
   clearInterval(reloj);
   document.body.className = clase;
-  document.documentElement.style.setProperty('--alto', '100svh');
+  document.documentElement.style.removeProperty('--alto');
   $('intro').replaceChildren(...intro.filter(Boolean));
   $('intro').hidden = !intro.length;
   caja.replaceChildren(...hoja.filter(Boolean));
@@ -169,7 +172,18 @@ function pantalla({ clase = '', escena = 'cartel', intro = [], hoja = [], abajo 
   motor.limpiar();
   scrollTo(0, 0);
   enmarcar();
+  // el segundo toque de un doble toque no aprieta lo que apareció debajo del dedo
+  $('ui').style.pointerEvents = 'none';
+  clearTimeout(quitaEscudo);
+  quitaEscudo = setTimeout(() => ($('ui').style.pointerEvents = ''), 450);
+  // el lector de pantalla arranca por el título nuevo
+  const t = document.querySelector('.intro h1, .hoja h1');
+  if (t && vista > 1) {
+    t.tabIndex = -1;
+    t.focus({ preventScroll: true });
+  }
 }
+let quitaEscudo;
 const chip = (txt, hacer, ico) =>
   h(
     'button',
@@ -177,6 +191,23 @@ const chip = (txt, hacer, ico) =>
     ico && icono(ico, 19),
     h('span', { class: ico && 'corta' }, txt)
   );
+
+// El botón Atrás del celular vuelve a la pantalla anterior en vez de cerrar la página
+let alVolver = null,
+  capa = false;
+const conVuelta = (volver) => {
+  alVolver = volver;
+  if (!capa) history.pushState(null, '');
+  capa = true;
+};
+const volverA = (hacer) => () => (capa ? history.back() : hacer());
+addEventListener('popstate', () => {
+  capa = false;
+  const v = alVolver;
+  alVolver = null;
+  if ($('hoja').open) $('hoja').close();
+  v?.();
+});
 
 // ---------- Idioma y ayuda ----------
 function selector() {
@@ -300,7 +331,7 @@ function cuentaAtras(abre, llegada) {
 // ---------- Inicio ----------
 const EJEMPLO = [
   ['estrella', 'celeste'],
-  ['huella', 'menta'],
+  ['luna', 'menta'],
   ['anillo', 'violeta'],
   ['sauce', 'naranja'],
   ['corazon', 'violeta'],
@@ -334,15 +365,12 @@ const GRUPOS = {
   fachada: ['blanco', 'terracota', 'celeste', 'verde', 'lila', 'grafito'],
   cartel: ['blanco', 'aurora', 'oceano', 'uva', 'bosque', 'fuego'],
   luces: ['lamparitas', 'luminoso', 'neon'],
-  perro: ['manchas', 'caramelo', 'negro', 'sinPerro'],
-  gato: ['blancoynegro', 'gris', 'naranja', 'negro', 'sinGato'],
   piso: ['baldosas', 'damero', 'madera', 'pasto', 'nieve'],
   fondo: ['ciudad', 'montana', 'playa', 'campo', 'cielo']
 };
 const PESTANAS = {
   lugar: ['casa', ['lugar', 'fachada', 'piso']],
   cartel: ['letra', ['cartel', 'luces']],
-  mascotas: ['patita', ['perro', 'gato']],
   fondo: ['luna', ['fondo']]
 };
 // al elegir un lugar se acomoda lo que le va; después cada cosa se cambia aparte
@@ -457,7 +485,7 @@ function personalizar(op = {}) {
         'aria-label': tx('sorpresa'),
         title: tx('sorpresa'),
         onclick: () => {
-          for (const k in GRUPOS) estilo[k] = azarDe(GRUPOS[k].filter((v) => !/^sin/.test(v)));
+          for (const k in GRUPOS) estilo[k] = azarDe(GRUPOS[k]);
           const c = COMBINA[estilo.lugar];
           estilo.piso = c.piso;
           estilo.fondo = c.fondo;
@@ -472,7 +500,7 @@ function personalizar(op = {}) {
   abrir(op.pestana || 'lugar');
   pantalla({
     clase: 'fija panel',
-    lado: [chip(tx('volver'), edita ? dueno : inicio, 'volver')],
+    lado: [chip(tx('volver'), volverA(edita ? dueno : inicio), 'volver')],
     hoja: [
       h(
         'form',
@@ -501,6 +529,7 @@ function personalizar(op = {}) {
               const [c] = await Promise.all([api.crear(n, estilo), espera(motor.quieto ? 0 : 1100)]);
               mio = { slug: c.slug, codigo: c.codigo, nombre: c.nombre };
               guardado.poner('mio', mio);
+              alVolver = dueno;
               await dueno();
             } catch (x) {
               err.textContent = traducir(x);
@@ -528,17 +557,14 @@ function personalizar(op = {}) {
       )
     ]
   });
+  conVuelta(edita ? dueno : inicio);
   motor.vestir(estilo);
   motor.parados = edita ? cielo.cohetes : EJEMPLO;
   cartel();
 }
 // Dibujitos de cada opción. Son constantes de acá, nunca texto de otra persona.
 function mini(grupo, v) {
-  const cara = (p, o, h, gato) =>
-    `<path d="${gato ? 'M11 5l5 6h10l5-6v14a10 9 0 0 1-20 0Z' : 'M12 9h18v10a9 9 0 0 1-18 0Z'}" fill="${p}"/>${gato ? '' : `<path d="M12 8c-5 0-6 5-5 12 3 0 5-3 6-7ZM30 8c5 0 6 5 5 12-3 0-5-3-6-7Z" fill="${o}"/>`}<ellipse cx="21" cy="22" rx="5.500" ry="4" fill="${h}"/><circle cx="16.500" cy="15.500" r="1.700" fill="#0B0D12"/><circle cx="25.500" cy="15.500" r="1.700" fill="#0B0D12"/><circle cx="21" cy="20.500" r="1.600" fill="${gato ? '#D98880' : '#0B0D12'}"/>`;
-  const no =
-      '<circle cx="21" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2.200"/><path d="M14 23 28 9" stroke="currentColor" stroke-width="2.200"/>',
-    piso = (a, b) => `<path d="M3 22 13 8h16l10 14Z" fill="${a}"/>${b}<path d="M3 22h36v4H3Z" fill="#0B0D1233"/>`;
+  const piso = (a, b) => `<path d="M3 22 13 8h16l10 14Z" fill="${a}"/>${b}<path d="M3 22h36v4H3Z" fill="#0B0D1233"/>`;
   const tierra = (c) => `<path d="M4 22h34v3H4Z" fill="${c}"/>`;
   const D = {
     lugar: {
@@ -563,23 +589,6 @@ function mini(grupo, v) {
       neon: '<path d="M9 23V9l11 14V9" fill="none" stroke="#6B3CE0" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".35"/><path d="M9 23V9l11 14V9" fill="none" stroke="#8F6BFF" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round"/><path d="M27 16h8" stroke="#3FA9F5" stroke-width="2.600" stroke-linecap="round"/>',
       luminoso:
         '<path d="M13 25 20 6h2l7 19M16 19h10" fill="none" stroke="#38ACF0" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" opacity=".3"/><path d="M13 25 20 6h2l7 19M16 19h10" fill="none" stroke="#2E9BE6" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/>'
-    },
-    perro: {
-      manchas:
-        cara('#fff', '#1B1E27', '#EDF0F4') +
-        '<path d="M22 9h8v8h-5q-3-2-3-8Z" fill="#1B1E27"/><circle cx="25.500" cy="15.500" r="1.400" fill="#fff"/>',
-      caramelo: cara('#B9763F', '#8F5529', '#F1E3D3'),
-      negro: cara('#3A3E4A', '#17191F', '#E9ECF2'),
-      sinPerro: no
-    },
-    gato: {
-      blancoynegro:
-        cara('#fff', '', '#fff', 1) +
-        '<path d="M11 5l5 6h2.500q-1 5-2.500 7.500-2 1.500-5 .5ZM31 5l-5 6h-2.500q1 5 2.500 7.500 2 1.500 5 .5Z" fill="#1B1E27"/><circle cx="16.500" cy="15.500" r="1.600" fill="#BFF0DE"/><circle cx="25.500" cy="15.500" r="1.600" fill="#BFF0DE"/>',
-      gris: cara('#98A2B5', '', '#F4F6FA', 1),
-      naranja: cara('#D1804A', '', '#F6EBE1', 1),
-      negro: cara('#3A3E4A', '', '#5A6070', 1),
-      sinGato: no
     },
     piso: {
       baldosas: piso(
@@ -618,7 +627,7 @@ function mini(grupo, v) {
 }
 function festejar() {
   motor.fiesta = motor.ahora + 1.3;
-  ['corazon', 'huella', 'flor'].forEach((forma, i) =>
+  ['corazon', 'luna', 'flor'].forEach((forma, i) =>
     motor.lanzar({
       forma,
       color: ['violeta', 'celeste', 'menta'][i],
@@ -680,9 +689,13 @@ function entrar() {
 // ---------- Mi terraza ----------
 async function dueno() {
   repintar = dueno;
+  const esta = vista;
   try {
-    cielo = await api.mio(mio.codigo);
+    const r = await api.mio(mio.codigo);
+    if (vista !== esta) return; // mientras contestaba, ya pasó a otra pantalla
+    cielo = r;
   } catch (x) {
+    if (vista !== esta) return;
     if (x.message.includes('NO_EXISTE')) {
       mio = null;
       guardado.poner('mio', null);
@@ -737,6 +750,20 @@ async function dueno() {
     },
     'recargar'
   );
+  // adentro de Instagram, o si el navegador no guarda nada, el código es la única forma de volver: va primero
+  const urge = EN_APP || guardado.leer('mio')?.codigo !== mio.codigo,
+    llave = h(
+      'section',
+      { class: 'sub' },
+      h('h2', {}, tx('guardaCodigo')),
+      h('p', { class: 'chico' }, tx('guardaTxt')),
+      h(
+        'div',
+        { class: 'codigo' },
+        h('output', {}, lindo(mio.codigo)),
+        boton(tx('copiar'), () => copiar(lindo(mio.codigo), tx('codigoCopiado')), 'copiar')
+      )
+    );
   if (abierto) {
     pantalla({
       lado: [act],
@@ -758,8 +785,9 @@ async function dueno() {
       hoja: [
         h('h1', {}, n ? tn('esperando', n) : tx('vacia')),
         h('p', {}, tx(n ? 'selladoTxt' : 'vaciaTxt')),
+        urge && llave,
         tarjetaFoto(),
-        boton(tx('historias'), () => compartir(), 'compartir'),
+        MENU ? duo() : boton(tx('historias'), () => compartir(), 'compartir'),
         h(
           'div',
           { class: 'botonera' },
@@ -772,8 +800,8 @@ async function dueno() {
               rel: 'noopener',
               href: 'https://wa.me/?text=' + encodeURIComponent(tx('waTexto', { link: link() }))
             },
-            icono('charla'),
-            tx('whatsapp')
+            icono('avion'),
+            tx('porChat')
           ),
           h(
             'a',
@@ -798,18 +826,7 @@ async function dueno() {
           'dos'
         ),
         n > 0 && h('section', { class: 'sub', style: 'gap:4px' }, h('h2', {}, tx('quien')), lista),
-        h(
-          'section',
-          { class: 'sub' },
-          h('h2', {}, tx('guardaCodigo')),
-          h('p', { class: 'chico' }, tx('guardaTxt')),
-          h(
-            'div',
-            { class: 'codigo' },
-            h('output', {}, lindo(mio.codigo)),
-            boton(tx('copiar'), () => copiar(lindo(mio.codigo), tx('codigoCopiado')), 'copiar')
-          )
-        )
+        !urge && llave
       ],
       abajo: firma()
     });
@@ -817,7 +834,53 @@ async function dueno() {
   }
   motor.vestir(cielo.estilo);
   motor.parados = cielo.cohetes;
+  motor.invita = !cielo.cohetes.length;
   motor.escribir(cielo.nombre);
+}
+
+// Llegó con la llave en el link. Lo que ya estaba guardado no se toca hasta saber que la llave sirve,
+// y si es de otra terraza se pregunta: nadie pierde la suya por abrir un link ajeno.
+async function entrarConLlave(codigo) {
+  repintar = () => entrarConLlave(codigo);
+  const seguir = () => (mio ? dueno() : inicio());
+  if (mio?.codigo === codigo) {
+    history.replaceState(null, '', '/');
+    return dueno();
+  }
+  pantalla({ clase: 'fija', hoja: [h('h1', {}, tx('subiendo'))] });
+  let otra;
+  try {
+    otra = await api.mio(codigo);
+    history.replaceState(null, '', '/');
+  } catch (x) {
+    if (x.message.includes('NO_EXISTE')) {
+      history.replaceState(null, '', '/');
+      seguir();
+      return avisar(tx('llaveMala'));
+    }
+    return pantalla({
+      hoja: [
+        h('h1', {}, tx('noTrajo')),
+        h('p', {}, tx('noTrajoTxt')),
+        boton(tx('probar'), () => entrarConLlave(codigo), 'recargar')
+      ]
+    });
+  }
+  const cambiar = () => {
+    mio = { slug: otra.slug, codigo, nombre: otra.nombre };
+    guardado.poner('mio', mio);
+    dueno();
+  };
+  if (!mio) return cambiar();
+  pantalla({
+    clase: 'fija',
+    hoja: [
+      h('h1', {}, tx('otraTerraza', { nombre: otra.nombre })),
+      h('p', {}, tx('otraTerrazaTxt', { nombre: mio.nombre, codigo: lindo(mio.codigo) })),
+      boton(tx('quedarme', { nombre: mio.nombre }), dueno, 'flecha'),
+      boton(tx('cambiarA', { nombre: otra.nombre }), cambiar, 'llave', 'dos')
+    ]
+  });
 }
 
 // ---------- Medianoche ----------
@@ -831,7 +894,6 @@ async function medianoche() {
   motor.escribir(cielo.nombre);
   motor.parados = [...lista];
   motor.prendidos = true;
-  await espera(800);
   const poner = (...x) => {
     caja.replaceChildren(...x);
     enmarcar();
@@ -910,7 +972,8 @@ async function medianoche() {
       motor.quieto ? 400 : 3600
     );
   };
-  uno();
+  await espera(800);
+  if (i === 0) uno();
 }
 
 // ---------- Terraza de otro ----------
@@ -1012,6 +1075,8 @@ function radio(nombre, clase, tecla, claves, valor, alElegir) {
   return { g, elegir };
 }
 function componer() {
+  const anotado = guardado.leer('borrador');
+  borrador ||= anotado?.slug === cielo.slug ? anotado : null;
   const c = { forma: borrador?.forma || 'corazon', color: borrador?.color || 'violeta' },
     slug = cielo.slug;
   let listo = false;
@@ -1078,13 +1143,24 @@ function componer() {
   }
   const de = h('input', { id: 'de', maxlength: 24, autocomplete: 'given-name', placeholder: tx('placeDe') });
   de.value = borrador?.de ?? guardado.leer('de') ?? mio?.nombre ?? '';
-  de.oninput = () => ver();
+  const anotar = () => guardado.poner('borrador', { slug, ...c, mensaje: msj.value, de: de.value });
+  msj.addEventListener('input', anotar);
+  de.oninput = () => {
+    ver();
+    anotar();
+  };
   const err = h('p', { class: 'error', role: 'alert' }),
     btn = h('button', { class: 'btn', style: 'margin-bottom:6px' }, icono('cohete'), tx('dejarCohete'));
   pantalla({
     clase: 'fija panel',
     escena: 'cohete',
-    lado: [chip(tx('volver'), () => visita(slug), 'volver')],
+    lado: [
+      chip(
+        tx('volver'),
+        volverA(() => visita(slug)),
+        'volver'
+      )
+    ],
     hoja: [
       h(
         'form',
@@ -1108,6 +1184,7 @@ function componer() {
             try {
               const r = await api.dejar(slug, c);
               guardado.poner('de', c.de);
+              guardado.poner('borrador', null);
               cielo.cantidad = r.cantidad;
               cielo.cohetes = [...cielo.cohetes, { forma: c.forma, color: c.color }];
               enviado(c);
@@ -1126,6 +1203,7 @@ function componer() {
       )
     ]
   });
+  conVuelta(() => visita(slug));
   motor.parados = [];
   formas.elegir(c.forma);
   colores.elegir(c.color);
@@ -1226,15 +1304,8 @@ setTimeout(() => motor.sinMundo(), 9000);
 const pedido = !DEMO && location.pathname.match(/^\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i)?.[1].toLowerCase();
 // "Seguí en tu celular" y "Abrir en Chrome" llegan con la llave puesta: se usa y se borra de la barra
 const llaveDeEntrada = location.hash.match(/^#k=([a-z0-9]{16})$/)?.[1];
-if (llaveDeEntrada && !DEMO) history.replaceState(null, '', '/');
 if (llaveDeEntrada && !DEMO) {
-  mio = { codigo: llaveDeEntrada };
-  dueno().then(() => {
-    if (mio && cielo) {
-      mio = { slug: cielo.slug, codigo: llaveDeEntrada, nombre: cielo.nombre };
-      guardado.poner('mio', mio);
-    }
-  });
+  entrarConLlave(llaveDeEntrada); // la llave sale de la dirección recién cuando el servidor contestó
 } else if (pedido && mio?.slug === pedido) dueno();
 else if (pedido) visita(pedido.slice(0, 40));
 else if (mio && !DEMO) dueno();

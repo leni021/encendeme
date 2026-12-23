@@ -14,10 +14,19 @@ const FORMAS = {
   corazon: 'Corazón',
   anillo: 'Anillo',
   estrella: 'Estrella',
-  huella: 'Huella'
+  luna: 'Luna'
 };
-const FIGURAS = new Set(['corazon', 'estrella', 'huella']);
+const FIGURAS = new Set(['corazon', 'estrella', 'luna']);
 const TAU = Math.PI * 2;
+// Safari de iOS 15 no la trae y sin ella no sale la foto para historias
+CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r) {
+  this.moveTo(x + r, y);
+  this.arcTo(x + w, y, x + w, y + h, r);
+  this.arcTo(x + w, y + h, x, y + h, r);
+  this.arcTo(x, y + h, x, y, r);
+  this.arcTo(x, y, x + w, y, r);
+  this.closePath();
+};
 
 const azar = (semilla) => () => {
   semilla = (semilla + 0x6d2b79f5) | 0;
@@ -55,18 +64,15 @@ function puntos(forma, semilla) {
         f = k - i;
       return [v[i][0] + (v[i + 1][0] - v[i][0]) * f, v[i][1] + (v[i + 1][1] - v[i][1]) * f];
     });
-  } else if (forma === 'huella') {
-    for (const [cx, cy, rx, ry, n] of [
-      [-0.72, -0.2, 0.19, 0.25, 15],
-      [-0.27, -0.66, 0.2, 0.27, 16],
-      [0.27, -0.66, 0.2, 0.27, 16],
-      [0.72, -0.2, 0.19, 0.25, 15]
-    ])
-      contorno(n, (u) => [cx + Math.cos(u * TAU) * rx, cy + Math.sin(u * TAU) * ry]);
+  } else if (forma === 'luna') {
+    // borde de afuera y borde de adentro de una luna creciente
+    contorno(62, (u) => {
+      const a = 0.85 + u * (TAU - 1.7);
+      return [0.12 + Math.cos(a) * 0.92, Math.sin(a) * 0.92];
+    });
     contorno(40, (u) => {
-      const a = u * TAU,
-        b = 1 + 0.16 * Math.cos(3 * a + (Math.PI / 2) * 3);
-      return [Math.cos(a) * 0.5 * b, 0.42 + Math.sin(a) * 0.4 * b];
+      const a = 1.27 + u * (TAU - 2.54);
+      return [0.51 + Math.cos(a) * 0.724, Math.sin(a) * 0.724];
     });
   } else if (forma === 'anillo') {
     const g = (r() - 0.5) * 0.7,
@@ -398,8 +404,6 @@ const ESTILO = {
   fachada: 'blanco',
   cartel: 'blanco',
   luces: 'lamparitas',
-  perro: 'manchas',
-  gato: 'gris',
   piso: 'baldosas',
   fondo: 'ciudad'
 };
@@ -434,8 +438,8 @@ class Motor {
     this.ro.observe(canvas);
     this.medir();
     const paso = (ms) => {
+      requestAnimationFrame(paso); // primero pide el próximo cuadro: si uno falla, la animación sigue
       if (!this.pausa) this.cuadro(ms / 1000);
-      requestAnimationFrame(paso);
     };
     requestAnimationFrame(paso);
   }
@@ -579,6 +583,7 @@ class Motor {
     });
   }
   dibujarLetra(ctx, l, t) {
+    if (l.px == null) return true; // el espacio donde se parte el nombre no tiene lugar en ningún renglón
     let s = t - l.t0,
       alfa = 1,
       cae = 0;
@@ -733,7 +738,9 @@ function renglones(ctx, texto, ancho) {
   }
   return salida.concat(r);
 }
-function dibujarHistoria(canvas, { nombre, modo, cohetes = [], cantidad = 0, link = '' }, motor) {
+// 1080x1920. Lo importante entra en el cuadrado del medio (de 420 a 1500): así no se corta si alguien la sube
+// al Feed. El link no va escrito: en WhatsApp viaja como texto y en Instagram se pega con el sticker.
+function dibujarHistoria(canvas, { modo, cohetes = [], cantidad = 0 }, motor) {
   canvas.width = 1080;
   canvas.height = 1920;
   const ctx = canvas.getContext('2d'),
@@ -744,13 +751,13 @@ function dibujarHistoria(canvas, { nombre, modo, cohetes = [], cantidad = 0, lin
     ? cohetes
     : [
         { forma: 'corazon', color: 'violeta' },
-        { forma: 'huella', color: 'celeste' },
+        { forma: 'luna', color: 'celeste' },
         { forma: 'flor', color: 'menta' },
         { forma: 'sauce', color: 'plata' },
         { forma: 'estrella', color: 'naranja' }
       ];
   dibujarCielo(ctx, 1080, fin, 2.4);
-  if (motor?.mundo) dibujarLuz(ctx, { x: 30, y: 860, w: 1020, h: 660 }, false);
+  if (motor?.mundo) dibujarLuz(ctx, { x: 30, y: 880, w: 1020, h: 640 }, false);
   const sitios = resumen
     ? [
         [170, 690, 130],
@@ -760,10 +767,10 @@ function dibujarHistoria(canvas, { nombre, modo, cohetes = [], cantidad = 0, lin
         [955, 200, 100]
       ]
     : [
-        [165, 770, 120],
-        [920, 760, 125],
-        [120, 215, 100],
-        [965, 200, 100]
+        [215, 250, 150],
+        [850, 225, 165],
+        [955, 790, 100],
+        [130, 800, 95]
       ];
   sitios.forEach(([x, y, R], i) => {
     const c = muestra[i % muestra.length];
@@ -775,12 +782,14 @@ function dibujarHistoria(canvas, { nombre, modo, cohetes = [], cantidad = 0, lin
   });
   if (motor?.mundo)
     ctx.drawImage(
-      motor.mundo.foto(
-        1080,
-        fin,
-        { x: 20, y: 730, w: 1040, h: 700 },
-        { escena: 'cartel', parados: cohetes, prendidos: false, fiesta: 0, total: 0, invita: false }
-      ),
+      motor.mundo.foto(1080, fin, resumen ? { x: 20, y: 730, w: 1040, h: 700 } : { x: 40, y: 775, w: 1000, h: 690 }, {
+        escena: 'cartel',
+        parados: cohetes,
+        prendidos: false,
+        fiesta: 0,
+        total: 0,
+        invita: !cohetes.length
+      }),
       0,
       0
     );
@@ -801,51 +810,15 @@ function dibujarHistoria(canvas, { nombre, modo, cohetes = [], cantidad = 0, lin
     ctx.font = `${px}px Dela, sans-serif`;
     px -= 4;
   } while (ctx.measureText(titulo).width > 960);
-  ctx.fillText(titulo, 540, 385);
+  const alto = resumen ? 385 : 535;
+  ctx.fillText(titulo, 540, alto);
   ctx.font = '600 44px Hanken, sans-serif';
   const L = renglones(ctx, tx(resumen ? 'hResTxt' : 'hBajada'), 840);
-  L.forEach((l, i) => ctx.fillText(l, 540, 462 + i * 57));
-  if (!resumen) {
-    // el link escrito; en Instagram el sticker va encima
-    const y = 462 + L.length * 57 - 4,
-      corto = link.replace(/^https?:\/\//, '');
-    let t = 40;
-    do {
-      ctx.font = `700 ${t}px Hanken, sans-serif`;
-      t -= 1;
-    } while (ctx.measureText(corto).width > 800 && t > 20);
-    const w = ctx.measureText(corto).width + 130,
-      x = 540 - w / 2;
-    ctx.fillStyle = '#9DB4DC';
-    ctx.beginPath();
-    ctx.roundRect(x, y + 9, w, 100, 34);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, 100, 34);
-    ctx.fill();
-    ctx.strokeStyle = '#1E84D8';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    ctx.save();
-    ctx.translate(x + 56, y + 50);
-    ctx.rotate(-Math.PI / 4);
-    for (const s of [-1, 1]) {
-      ctx.beginPath();
-      ctx.roundRect(s * 9 - 14, -8.5, 28, 17, 8.5);
-      ctx.stroke();
-    }
-    ctx.restore();
-    ctx.fillStyle = '#0B0D12';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(corto, x + 92, y + 53);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-  }
+  L.forEach((l, i) => ctx.fillText(l, 540, alto + 77 + i * 57));
+  if (!resumen) return;
   ctx.fillStyle = 'rgba(4,5,10,.72)';
   ctx.font = '650 34px Hanken, sans-serif';
-  const pie = tx(resumen ? 'hArma' : 'hGratis', { sitio: SITIO }),
+  const pie = tx('hArma', { sitio: SITIO }),
     w = ctx.measureText(pie).width + 64;
   ctx.beginPath();
   ctx.roundRect(540 - w / 2, piso - 26, w, 74, 26);

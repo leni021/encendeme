@@ -1,6 +1,6 @@
 // Un juguete de pirotecnia por cada forma de explotar. Cada uno tiene una parte que toma el color
 // elegido (tinte) y otra fija; "mecha" es la punta donde prende la chispa.
-import { T, PI, sin, cos, soldar, volumen, torno, tubo, cil, CAJA, BOLA } from './piezas.js';
+import { T, PI, sin, cos, soldar, volumen, torno, tubo, cil, CAJA, BOLA, BOLITA } from './piezas.js';
 const W = '#ffffff',
   T1 = '#ffffff',
   T2 = '#c9c9c9',
@@ -122,7 +122,7 @@ export function hacerJuguetes() {
     // sauce: volcancito con lunares
     const lunar = (a, y, e) => {
       const R = 0.3 - y * 0.36;
-      return [BOLA, W, [cos(a) * R, y, sin(a) * R], [0, -a, 0.34], [0.014, e, e]];
+      return [BOLITA, W, [cos(a) * R, y, sin(a) * R], [0, -a, 0.34], [0.014, e, e]];
     };
     poner(
       'sauce',
@@ -225,59 +225,61 @@ export function hacerJuguetes() {
     );
   }
   {
-    // huella: tambor con patita
-    const p = [
-      [0, 0.165, 0.062, 0.05],
-      [-0.085, 0.235, 0.027, 0.033],
-      [-0.033, 0.275, 0.027, 0.035],
-      [0.033, 0.275, 0.027, 0.035],
-      [0.085, 0.235, 0.027, 0.033]
-    ];
+    // luna: media luna sobre un pie, con una estrellita colgando
+    const luna = (R, corre, r) => {
+        const x = (R * R - r * r + corre * corre) / (2 * corre),
+          y = Math.sqrt(R * R - x * x),
+          a = Math.atan2(y, x),
+          b = Math.atan2(y, x - corre),
+          arco = (n, c, q, d) =>
+            Array.from({ length: n }, (_, i) => {
+              const u = d > 0 ? q + (i / (n - 1)) * (2 * PI - 2 * q) : 2 * PI - q - (i / (n - 1)) * (2 * PI - 2 * q);
+              return [c + cos(u) * (d > 0 ? R : r), sin(u) * (d > 0 ? R : r)];
+            });
+        return figura([...arco(40, 0, a, 1), ...arco(28, corre, b, -1).slice(1, -1)]);
+      },
+      a = volumen(luna(0.27, 0.14, 0.2), 0.15, 0.03, 4),
+      b = volumen(estrella(0.07, 0.034), 0.06, 0.014);
+    a.translate(0, 0, -0.045);
+    b.translate(0, 0, -0.016);
     poner(
-      'huella',
+      'luna',
+      [[a, T1, [0, 0.52, 0], [0, 0, 0.42]]],
       [
-        [cil(0.265, 0.265, 0.32, 36), T1, [0, 0.2, 0]],
-        ...[0, 1, 2, 3, 4].map((i) => [
-          cil(0.05, 0.05, 0.1, 14),
-          i % 2 ? T3 : T2,
-          [cos(i * PI * 0.4) * 0.13, 0.43, sin(i * PI * 0.4) * 0.13]
-        ])
+        [b, W, [0.15, 0.55, 0.01], [0, 0, 0.12]],
+        [cil(0.032, 0.032, 0.26), W, [0, 0.16, 0]],
+        [cil(0.15, 0.18, 0.06), W, [0, 0.04, 0]],
+        ...etiqueta(-0.16, 0.3, 0.08)
       ],
-      [
-        [cil(0.283, 0.283, 0.05, 36), W, [0, 0.055, 0]],
-        [cil(0.283, 0.283, 0.05, 36), W, [0, 0.365, 0]],
-        [cil(0.05, 0.05, 0.12, 14), W, [0, 0.44, 0]],
-        ...p.map(([x, y, a, b]) => [BOLA, W, [x, y, Math.sqrt(0.07 - x * x)], [0, x * 3.6, 0], [a, b, 0.02]]),
-        ...etiqueta(0.27, 0.3, 0.1)
-      ],
-      [0, 0.48, 0]
+      [-0.02, 0.8, 0]
     );
   }
   return J;
 }
 
-// Reparte n juguetes en el piso como regalos: adelante y al medio primero; si son muchos, se achican.
+// Reparte n juguetes en el piso como regalos, en filas parejas y desde el medio; si son muchos, se achican.
 export const VISIBLES = 42;
 export function repartir(n) {
   let s, dx, dz, por;
-  for (s of [1.32, 1.14, 0.98, 0.83, 0.7, 0.6]) {
-    dx = 0.62 * s;
+  for (s of [1.36, 1.2, 1.04, 0.88, 0.74, 0.62]) {
+    dx = 0.7 * s;
     dz = 0.47 * s;
-    por = Math.floor(2.75 / dx) + 1;
+    por = Math.floor(3.7 / dx) + 1;
     if (por * (Math.floor(1.32 / dz) + 1) >= n) break;
   }
   const filas = Math.ceil(n / por),
     salida = [];
-  let q = n;
+  let faltan = n;
   for (let f = 0; f < filas; f++) {
-    const m = Math.min(por, q);
-    q -= m;
-    const corre = f % 2 && (por - m) % 2 === 0 ? 0.5 : 0;
+    const m = Math.ceil(faltan / (filas - f)),
+      // dos filas con la misma cantidad se corren un poco, así una no tapa a la otra
+      corre = m % 2 === Math.ceil(n / filas) % 2 ? (f % 2 ? 0.25 : -0.25) * (filas > 1) : 0;
+    faltan -= m;
     for (let k = 0; k < m; k++) {
       const i = salida.length,
-        c = (k % 2 ? -1 : 1) * Math.ceil(k / 2) + (m % 2 ? 0 : 0.5) * (k % 2 ? 1 : 1) - (m % 2 ? 0 : 0);
+        lugar = (k % 2 ? -1 : 1) * Math.ceil(k / 2) + (m % 2 ? 0 : 0.5);
       salida.push({
-        x: (c + corre * (f % 4 === 1 ? 1 : -1)) * dx - (m % 2 ? 0 : 0) + sin(i * 5.1) * 0.035,
+        x: (lugar + corre) * dx + sin(i * 5.1) * 0.035,
         z: (filas === 1 ? 1.12 : 1.42) - f * dz + cos(i * 3.7) * 0.03,
         s,
         giro: sin(i * 2.3) * 0.32
