@@ -35,6 +35,7 @@ export const FACHADAS = {
   celeste: '#7FB2E8',
   verde: '#74B594',
   lila: '#A493DE',
+  rosa: '#F29AC4',
   grafito: '#4A5674'
 };
 const macetas = () => {

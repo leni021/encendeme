@@ -680,6 +680,10 @@ textarea {
   grid-template-columns: repeat(6, minmax(0, 46px));
   gap: 10px 6px;
 }
+.colores.siete {
+  grid-template-columns: repeat(7, minmax(0, 46px));
+  gap: 6px;
+}
 .fiesta {
   background: conic-gradient(#7ccbff, #b197ff, #ff6b35, #eef2f8, #74f0c4, #7ccbff) !important;
 }
@@ -694,7 +698,8 @@ textarea {
     inset 0 2px 0 #ffffff80,
     0 4px 0 color-mix(in srgb, var(--c) 62%, #0b0d12);
 }
-.muchos .tapa {
+.muchos .tapa,
+.siete .tapa {
   width: 100%;
   height: auto;
   aspect-ratio: 1;

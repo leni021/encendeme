@@ -362,8 +362,8 @@ function inicio() {
 // ---------- Personalizar ----------
 const GRUPOS = {
   lugar: ['barrio', 'pileta', 'parrilla', 'edificio', 'torre', 'casa', 'cabana', 'muelle'],
-  fachada: ['blanco', 'terracota', 'celeste', 'verde', 'lila', 'grafito'],
-  cartel: ['blanco', 'aurora', 'oceano', 'uva', 'bosque', 'fuego'],
+  fachada: ['blanco', 'terracota', 'celeste', 'verde', 'lila', 'rosa', 'grafito'],
+  cartel: ['blanco', 'aurora', 'oceano', 'uva', 'rosa', 'bosque', 'fuego'],
   luces: ['lamparitas', 'luminoso', 'neon'],
   piso: ['baldosas', 'damero', 'madera', 'pasto', 'nieve'],
   fondo: ['ciudad', 'montana', 'playa', 'campo', 'cielo']
@@ -390,6 +390,7 @@ const COLOR_CASA = {
   celeste: '#7FB2E8',
   verde: '#74B594',
   lila: '#A493DE',
+  rosa: '#F29AC4',
   grafito: '#4A5674'
 };
 const MUESTRAS = {
@@ -397,6 +398,7 @@ const MUESTRAS = {
   aurora: ['#35DDAE', '#38ACF0', '#7863F2'],
   oceano: ['#74DDF2', '#3A97EE', '#355CE2'],
   uva: ['#C6B0FF', '#8B67F0', '#5B3BD2'],
+  rosa: ['#FFC4E1', '#FF86C3', '#E8559F'],
   bosque: ['#93E5AE', '#38B682', '#1C876E'],
   fuego: ['#FFA06A', '#F1683A', '#D6402C']
 };
@@ -431,7 +433,7 @@ function personalizar(op = {}) {
       color = k === 'cartel' || k === 'fachada',
       q = radio(
         tx(k),
-        color ? 'colores' : 'opciones n' + ops.length,
+        color ? 'colores siete' : 'opciones n' + ops.length,
         color ? 'tapa' : 'tecla alta',
         ops,
         estilo[k],

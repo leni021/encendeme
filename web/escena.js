@@ -13,6 +13,7 @@ const PALETAS = {
   aurora: ['#35DDAE', '#38ACF0', '#7863F2'],
   oceano: ['#74DDF2', '#3A97EE', '#355CE2'],
   uva: ['#C6B0FF', '#8B67F0', '#5B3BD2'],
+  rosa: ['#FFC4E1', '#FF86C3', '#E8559F'],
   bosque: ['#93E5AE', '#38B682', '#1C876E'],
   fuego: ['#FFA06A', '#F1683A', '#D6402C']
 };
