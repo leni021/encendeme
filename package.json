@@ -9,7 +9,7 @@
   "type": "module",
   "scripts": {
     "start": "node servidor.mjs",
-    "test": "node --test pruebas/base.test.mjs pruebas/recorrido.test.mjs",
+    "test": "node --test pruebas/base.test.mjs pruebas/recorrido.test.mjs pruebas/cuidados.test.mjs",
     "formato": "prettier --write \"web/*.js\" \"!web/*.min.js\" \"web/*.css\" web/index.html servidor.mjs pruebas"
   },
   "prettier": { "singleQuote": true, "printWidth": 120, "trailingComma": "none" },

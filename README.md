@@ -1,18 +1,18 @@
 # encendeme
 
-**Una terraza de Año Nuevo en 3D: tus amigos te dejan cohetes sin ruido con un mensaje adentro, y a las 00:00 del 1 de enero explotan y se leen.**
+**Una terraza de Año Nuevo en 3D: tus amigos te dejan cohetes con un mensaje adentro, y a las 00:00 del 1 de enero explotan y se leen.**
 
 ### [Probala en encendeme.pages.dev](https://encendeme.pages.dev)
 
 ![Dejame un cohete](web/portada.jpg)
 
-| Armás tu terraza | La personalizás | Te dejan un cohete | A las 00:00 explota |
-| :---: | :---: | :---: | :---: |
+|        Armás tu terraza        |              La personalizás               |                Te dejan un cohete                |          A las 00:00 explota           |
+| :----------------------------: | :----------------------------------------: | :----------------------------------------------: | :------------------------------------: |
 | ![Inicio](capturas/inicio.jpg) | ![Personalizar](capturas/personalizar.jpg) | ![Dejar un cohete](capturas/dejar-un-cohete.jpg) | ![Medianoche](capturas/medianoche.jpg) |
 
 ## La idea
 
-Los fuegos artificiales asustan a los perros. Estos no hacen ruido: cada uno lleva un mensaje de alguien que te quiere.
+Cohetes de luz, en la pantalla y sin ruido: cada uno lleva un mensaje de alguien que te quiere.
 
 1. Ponés tu nombre y elegís cómo es tu terraza. No hay que crear una cuenta.
 2. Compartís tu link en una historia o por WhatsApp.
@@ -21,22 +21,22 @@ Los fuegos artificiales asustan a los perros. Estos no hacen ruido: cada uno lle
 
 ## Qué tiene
 
-- **Escena 3D armada por código**, sin modelos descargados: 6 lugares, 8 opciones para personalizar, un cartel con tu nombre y mascotas que te siguen con la mirada.
-- **Foto lista para historias**: se genera en el celular y se abre en el menú de compartir. Si la persona entró desde el navegador de Instagram o desde la compu, le ofrece otro camino (abrir en Chrome o Safari, o seguir en el celular con un QR).
+- **Escena 3D armada por código**, sin modelos descargados: 6 lugares, 6 opciones para personalizar y un cartel con tu nombre.
+- **Foto lista para compartir**: se genera en el celular. En el estado de WhatsApp sale con el link escrito abajo; en Instagram copia el link y explica cómo pegarlo con el sticker. Si la persona entró desde el navegador de Instagram o desde la compu, le ofrece otro camino (abrir en Chrome o Safari, o seguir en el celular con un QR).
 - **Vista previa con nombre**: al pegar el link en WhatsApp aparece "Dejale un cohete a Leni".
 - **4 idiomas** (español rioplatense, español neutro, inglés y portugués) que se detectan solos.
 - **Liviana**: unos 270 KB en la primera visita, 3D incluido. Si el equipo no soporta 3D, muestra una versión en 2D.
 
 ## Cómo está hecha
 
-| Parte | Con qué |
-| --- | --- |
-| Página | HTML, CSS y JavaScript, sin frameworks ni compilación |
-| 3D | Three.js, recortado a lo que usa la página |
-| Fuegos artificiales y foto para historias | Canvas 2D |
-| Base de datos | Supabase (Postgres) |
-| Publicación y vista previa de links | Cloudflare Pages y un Worker |
-| Pruebas | Node, PGlite (Postgres en memoria) y Playwright |
+| Parte                                     | Con qué                                               |
+| ----------------------------------------- | ----------------------------------------------------- |
+| Página                                    | HTML, CSS y JavaScript, sin frameworks ni compilación |
+| 3D                                        | Three.js, recortado a lo que usa la página            |
+| Fuegos artificiales y foto para historias | Canvas 2D                                             |
+| Base de datos                             | Supabase (Postgres)                                   |
+| Publicación y vista previa de links       | Cloudflare Pages y un Worker                          |
+| Pruebas                                   | Node, PGlite (Postgres en memoria) y Playwright       |
 
 ### Los mensajes sellados
 
@@ -54,7 +54,7 @@ La clave que aparece en `web/config.js` es la pública de Supabase: solo sirve p
 ```
 web/          la página
   app.js        pantallas
-  escena.js     escena 3D: cartel, mascotas, cámara y luces
+  escena.js     escena 3D: cartel, cámara y luces
   lugares.js    edificio, torre, casa, cabaña y muelle
   juguetes.js   los seis cohetes
   motor.js      fuegos artificiales y foto para historias
