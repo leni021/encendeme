@@ -21,11 +21,12 @@ Cohetes de luz, en la pantalla y sin ruido: cada uno lleva un mensaje de alguien
 
 ## Qué tiene
 
-- **Escena 3D armada por código**, sin modelos descargados: 6 lugares, 6 opciones para personalizar y un cartel con tu nombre.
+- **Escena 3D armada por código**, sin modelos descargados: 8 lugares (entre ellos, tres casas de barrio), 6 opciones para personalizar y un cartel con tu nombre.
+- **12 cohetes y 10 colores**: cada uno explota distinto, desde una palmera hasta dos copas que brindan o el 2027 escrito en el cielo.
 - **Foto lista para compartir**: se genera en el celular. En el estado de WhatsApp sale con el link escrito abajo; en Instagram copia el link y explica cómo pegarlo con el sticker. Si la persona entró desde el navegador de Instagram o desde la compu, le ofrece otro camino (abrir en Chrome o Safari, o seguir en el celular con un QR).
 - **Vista previa con nombre**: al pegar el link en WhatsApp aparece "Dejale un cohete a Leni".
 - **4 idiomas** (español rioplatense, español neutro, inglés y portugués) que se detectan solos.
-- **Liviana**: unos 270 KB en la primera visita, 3D incluido. Si el equipo no soporta 3D, muestra una versión en 2D.
+- **Liviana**: unos 290 KB en la primera visita, 3D incluido. Si el equipo no soporta 3D, muestra una versión en 2D.
 
 ## Cómo está hecha
 
@@ -55,13 +56,15 @@ La clave que aparece en `web/config.js` es la pública de Supabase: solo sirve p
 web/          la página
   app.js        pantallas
   escena.js     escena 3D: cartel, cámara y luces
-  lugares.js    edificio, torre, casa, cabaña y muelle
-  juguetes.js   los seis cohetes
-  motor.js      fuegos artificiales y foto para historias
+  lugares.js    edificio, torre, casona, refugio y muelle
+  casas.js      las tres casas de barrio
+  juguetes.js   los doce cohetes
+  explosiones.js cómo explota cada uno
+  motor.js      cielo, lanzamientos y foto para historias
   compartir.js  menú de compartir, QR y descargas
   textos.js     los cuatro idiomas
   _worker.js    vista previa de links en Cloudflare
-supabase/     tablas, permisos y funciones
+supabase/     tablas, permisos, funciones y métricas de uso
 pruebas/      base de datos y recorrido completo en un Chrome real
 ```
 
