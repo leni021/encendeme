@@ -18,8 +18,9 @@ create table if not exists public.cohetes (
   cielo    bigint not null references public.cielos(id) on delete cascade,
   de       text not null check (char_length(de) between 1 and 24),
   mensaje  text not null check (char_length(mensaje) between 1 and 240),
-  forma    text not null check (forma in ('flor','sauce','corazon','anillo','estrella','luna','huella')),
-  color    text not null check (color in ('plata','celeste','menta','violeta','naranja')),
+  forma    text not null check (forma in ('flor','sauce','corazon','anillo','estrella','luna','huella',
+             'palmera','racimo','espiral','sonrisa','copa','anio')),
+  color    text not null check (color in ('plata','celeste','menta','violeta','naranja','azul','verde','uva','rojo','fiesta')),
   creado   timestamptz not null default now()
 );
 create index if not exists cohetes_cielo on public.cohetes (cielo, id);
@@ -49,7 +50,7 @@ $$;
 create or replace function public._estilo(j jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select coalesce(jsonb_object_agg(o.k, j->>o.k), '{}'::jsonb) from (values
-    ('lugar',   array['edificio','torre','barrio','casa','cabana','muelle']),
+    ('lugar',   array['edificio','torre','barrio','pileta','parrilla','casa','cabana','muelle']),
     ('fachada', array['blanco','terracota','celeste','verde','lila','grafito']),
     ('cartel',  array['blanco','aurora','oceano','uva','bosque','fuego']),
     ('luces',   array['lamparitas','luminoso','neon']),
