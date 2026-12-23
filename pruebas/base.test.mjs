@@ -76,7 +76,7 @@ test('la base acepta todas las formas y colores que ofrece la página', async ()
     c = await uno(`select crear_cielo('Formas', 'America/Lima') r`);
   for (const forma of claves('FORMAS')) await dejar(c.slug, 'Ana', 'hola', forma);
   for (const color of claves('COLORES')) await dejar(c.slug, 'Ana', 'hola', 'flor', color);
-  assert.equal((await uno('select ver_cielo($1) r', [c.slug])).cantidad, 22);
+  assert.equal((await uno('select ver_cielo($1) r', [c.slug])).cantidad, 23);
 });
 
 test('la base guarda todos los lugares que ofrece la página', async () => {
