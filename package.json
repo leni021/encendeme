@@ -1,0 +1,21 @@
+{
+  "name": "encendeme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Página de Año Nuevo en 3D: tus amigos te dejan cohetes sin ruido con un mensaje adentro.",
+  "homepage": "https://encendeme.pages.dev",
+  "repository": "github:leni021/encendeme",
+  "author": "Lenning Hidalgo Ramos",
+  "type": "module",
+  "scripts": {
+    "start": "node servidor.mjs",
+    "test": "node --test pruebas/base.test.mjs pruebas/recorrido.test.mjs",
+    "formato": "prettier --write \"web/*.js\" \"!web/*.min.js\" \"web/*.css\" web/index.html servidor.mjs pruebas"
+  },
+  "prettier": { "singleQuote": true, "printWidth": 120, "trailingComma": "none" },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "playwright-core": "^1.50.0",
+    "prettier": "^3.0.0"
+  }
+}
