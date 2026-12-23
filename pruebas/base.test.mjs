@@ -1,6 +1,7 @@
 // Prueba la base de datos de verdad (Postgres en memoria): permisos, mensajes sellados y límites.
 import test, { before } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { crearBase } from './base.mjs';
 
 let db, leni;
@@ -36,7 +37,12 @@ test('el mensaje queda sellado hasta la hora', async () => {
 });
 
 test('nadie lee ni escribe las tablas desde afuera', async () => {
-  for (const sql of ['select * from cohetes', 'select * from cielos', `insert into frenos values ('a','b',now(),1)`, `select _hash('a')`])
+  for (const sql of [
+    'select * from cohetes',
+    'select * from cielos',
+    `insert into frenos values ('a','b',now(),1)`,
+    `select _hash('a')`
+  ])
     await assert.rejects(db.query(sql), /permission denied/);
 });
 
@@ -63,3 +69,12 @@ test('solo el dueño borra', async () => {
 
 test('frena el abuso por IP', () =>
   assert.rejects(db.query(`select crear_cielo('a', 'x') from generate_series(1, 90)`), /FRENO/));
+
+test('la base acepta todas las formas y colores que ofrece la página', async () => {
+  const motor = await readFile(new URL('../web/motor.js', import.meta.url), 'utf8'),
+    claves = (n) => [...motor.match(new RegExp(`const ${n} = {([^}]+)}`))[1].matchAll(/(\w+):/g)].map((m) => m[1]),
+    c = await uno(`select crear_cielo('Formas', 'America/Lima') r`);
+  for (const forma of claves('FORMAS')) await dejar(c.slug, 'Ana', 'hola', forma);
+  for (const color of claves('COLORES')) await dejar(c.slug, 'Ana', 'hola', 'flor', color);
+  assert.equal((await uno('select ver_cielo($1) r', [c.slug])).cantidad, 11);
+});

@@ -68,12 +68,17 @@ test('a la medianoche explota y se lee', async () => {
 });
 
 test('nada se sale de la pantalla en ningún idioma', async () => {
-  for (const [width, locale] of [320, 390, 768, 1440].flatMap((w) => ['es-AR', 'es-MX', 'en-US', 'pt-BR'].map((l) => [w, l]))) {
+  for (const [width, locale] of [320, 390, 768, 1440].flatMap((w) =>
+    ['es-AR', 'es-MX', 'en-US', 'pt-BR'].map((l) => [w, l])
+  )) {
     const pagina = await celular({ viewport: { width, height: 800 }, locale });
     for (const ruta of ['/', new URL(link).pathname]) {
       await abrir(pagina, ruta);
       await pagina.waitForSelector('h1');
-      assert.ok(await pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px ${locale} ${ruta}`);
+      assert.ok(
+        await pagina.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        `${width}px ${locale} ${ruta}`
+      );
     }
     await pagina.context().close();
   }
