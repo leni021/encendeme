@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>encendeme: cohetes sin ruido para Año Nuevo</title>
+    <meta
+      name="claude:search"
+      content="Página de Año Nuevo donde cada persona arma una terraza en 3D con su nombre en un cartel luminoso y comparte el link para que sus amigos le dejen cohetes con un mensaje adentro. A las 00:00 del 1 de enero explotan y se leen. Escena nocturna con ciudad, perro y fuegos artificiales. Parecida a un árbol de regalos virtual o un buzón de mensajes."
+    />
+    <meta
+      name="description"
+      content="Armá tu terraza y pasá el link. Tus amigos te dejan cohetes con un mensaje adentro y el 1 de enero a las 00:00 explotan."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Dejame un cohete para Año Nuevo" />
+    <meta
+      property="og:description"
+      content="Escribís un mensaje, elegís la explosión y se abre el 1 de enero a las 00:00. Sin ruido, por los perros."
+    />
+    <meta property="og:image" content="https://encendeme.pages.dev/portada.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:site_name" content="encendeme" />
+    <meta property="og:locale" content="es_AR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#04050A" />
+    <link rel="icon" href="icono.svg" type="image/svg+xml" />
+    <link rel="preload" href="fuentes/dela.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <canvas id="cielo" class="fondo" aria-hidden="true"></canvas>
+    <canvas id="mundo" class="fondo" aria-hidden="true"></canvas>
+    <div class="ui" id="ui">
+      <header class="barra">
+        <button class="marca" id="marca">encendeme</button><span class="lado" id="lado"></span>
+      </header>
+      <div class="intro" id="intro"></div>
+      <div class="hueco" id="hueco"></div>
+      <main class="hoja" id="caja"></main>
+      <footer class="abajo" id="abajo"></footer>
+    </div>
+    <details class="demo" id="demo" hidden></details>
+    <dialog id="hoja"></dialog>
+    <div class="aviso" id="aviso" role="status"></div>
+    <script src="config.js"></script>
+    <script src="textos.js"></script>
+    <script src="iconos.js"></script>
+    <script src="motor.js"></script>
+    <script src="api.js"></script>
+    <script src="compartir.js"></script>
+    <script src="app.js"></script>
+    <script type="module" src="escena.js"></script>
+  </body>
+</html>
