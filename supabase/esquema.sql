@@ -51,8 +51,8 @@ create or replace function public._estilo(j jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
   select coalesce(jsonb_object_agg(o.k, j->>o.k), '{}'::jsonb) from (values
     ('lugar',   array['edificio','torre','barrio','pileta','parrilla','casa','cabana','muelle']),
-    ('fachada', array['blanco','terracota','celeste','verde','lila','grafito']),
-    ('cartel',  array['blanco','aurora','oceano','uva','bosque','fuego']),
+    ('fachada', array['blanco','terracota','celeste','verde','lila','rosa','grafito']),
+    ('cartel',  array['blanco','aurora','oceano','uva','rosa','bosque','fuego']),
     ('luces',   array['lamparitas','luminoso','neon']),
     ('perro',   array['manchas','caramelo','negro','sinPerro']),
     ('gato',    array['blancoynegro','gris','naranja','negro','sinGato']),
