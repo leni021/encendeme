@@ -71,10 +71,20 @@ test('frena el abuso por IP', () =>
   assert.rejects(db.query(`select crear_cielo('a', 'x') from generate_series(1, 90)`), /FRENO/));
 
 test('la base acepta todas las formas y colores que ofrece la página', async () => {
-  const motor = await readFile(new URL('../web/motor.js', import.meta.url), 'utf8'),
-    claves = (n) => [...motor.match(new RegExp(`const ${n} = {([^}]+)}`))[1].matchAll(/(\w+):/g)].map((m) => m[1]),
+  const codigo = await readFile(new URL('../web/explosiones.js', import.meta.url), 'utf8'),
+    claves = (n) => [...codigo.match(new RegExp(`const ${n} = {([^}]+)}`))[1].matchAll(/(\w+):/g)].map((m) => m[1]),
     c = await uno(`select crear_cielo('Formas', 'America/Lima') r`);
   for (const forma of claves('FORMAS')) await dejar(c.slug, 'Ana', 'hola', forma);
   for (const color of claves('COLORES')) await dejar(c.slug, 'Ana', 'hola', 'flor', color);
-  assert.equal((await uno('select ver_cielo($1) r', [c.slug])).cantidad, 11);
+  assert.equal((await uno('select ver_cielo($1) r', [c.slug])).cantidad, 22);
+});
+
+test('la base guarda todos los lugares que ofrece la página', async () => {
+  const app = await readFile(new URL('../web/app.js', import.meta.url), 'utf8'),
+    lugares = [...app.match(/\n  lugar: \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.equal(lugares.length, 8);
+  for (const lugar of lugares) {
+    const c = (await db.query(`select crear_cielo('Lugar', 'x', $1) r`, [JSON.stringify({ lugar })])).rows[0].r;
+    assert.deepEqual(c.estilo, { lugar });
+  }
 });
