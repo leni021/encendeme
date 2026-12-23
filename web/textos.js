@@ -175,7 +175,7 @@ Object.assign(TEXTOS['es-AR'], {
   celuTxt: 'Escaneá el código con la cámara: se abre tu terraza y la subís directo a tus historias.',
   celuPriv: 'Es tu acceso personal, no lo compartas.',
   qrDemo: 'En la vista previa todavía no abre: va a funcionar cuando esté online.',
-  pagina: 'encendeme: cohetes con mensajes para Año Nuevo',
+  pagina: 'encendeme: cohetes con mensajes para Año Nuevo 2027',
   fechaHora: '{d} a las {h}',
   idiomaTxt: 'Idioma',
   ayuda: 'Cómo funciona',
@@ -409,7 +409,7 @@ TEXTOS.en = {
   celuTxt: 'Scan the code with your camera: your rooftop opens and you post it straight to your stories.',
   celuPriv: "It's your personal access, don't share it.",
   qrDemo: "It doesn't open anything in the preview yet: it will once the site is live.",
-  pagina: 'encendeme: rockets with messages for New Year',
+  pagina: 'encendeme: rockets with messages for New Year 2027',
   fechaHora: '{d} at {h}',
   idiomaTxt: 'Language',
   titulo: 'Set up your New Year rooftop',
@@ -676,7 +676,7 @@ TEXTOS.pt = {
   celuTxt: 'Escaneie o código com a câmera: seu terraço abre e você posta direto nos stories.',
   celuPriv: 'É seu acesso pessoal, não compartilhe.',
   qrDemo: 'Na prévia ainda não abre: vai funcionar quando o site estiver no ar.',
-  pagina: 'encendeme: foguetes com mensagens para o Ano Novo',
+  pagina: 'encendeme: foguetes com mensagens para o Ano Novo 2027',
   fechaHora: '{d}, às {h}',
   idiomaTxt: 'Idioma',
   titulo: 'Monte seu terraço de Ano Novo',
@@ -916,6 +916,8 @@ const IDIOMAS = {
 };
 // Mira los idiomas del navegador en orden; el huso horario distingue el "vos" del "tú"
 function detectarIdioma() {
+  // los buscadores navegan en inglés: sin esto, Google mostraba la página en inglés a quien busca en español
+  if (/googlebot|google-inspectiontool|bingbot|duckduckbot|yandex|applebot/i.test(navigator.userAgent)) return 'es';
   const zona = (() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone || '';

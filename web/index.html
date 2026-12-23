@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>encendeme: cohetes con mensajes para Año Nuevo</title>
+    <title>encendeme: cohetes con mensajes para Año Nuevo 2027</title>
     <meta
       name="claude:search"
       content="Página de Año Nuevo donde cada persona arma una terraza en 3D con su nombre en un cartel luminoso y comparte el link para que sus amigos le dejen cohetes con un mensaje adentro. A las 00:00 del 1 de enero explotan y se leen. Escena nocturna con ciudad y fuegos artificiales de luz. Parecida a un árbol de regalos virtual o un buzón de mensajes."
     />
     <meta
       name="description"
-      content="Armá tu terraza y pasá el link. Tus amigos te dejan cohetes con un mensaje adentro y el 1 de enero a las 00:00 explotan."
+      content="Página gratis para Año Nuevo 2027: pasas tu link, tus amigos te dejan cohetes con mensajes secretos y el 1 de enero a las 00:00 explotan y los lees."
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Dejame un cohete para Año Nuevo" />
@@ -23,12 +23,29 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="encendeme" />
     <meta property="og:locale" content="es_AR" />
+    <meta property="og:image:alt" content="Terraza en 3D con cohetes de colores y fuegos artificiales" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#04050A" />
     <link rel="icon" href="icono.svg" type="image/svg+xml" />
     <link rel="preload" href="fuentes/dela.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preconnect" href="https://immequcwvfszvysplqwc.supabase.co" crossorigin />
     <link rel="stylesheet" href="estilo.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "encendeme",
+        "url": "https://encendeme.pages.dev/",
+        "image": "https://encendeme.pages.dev/portada.jpg",
+        "description": "Página de Año Nuevo donde tus amigos te dejan cohetes con un mensaje que se abre el 1 de enero a las 00:00.",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Web",
+        "inLanguage": ["es", "en", "pt"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Lenning Hidalgo Ramos", "url": "https://hidalgosoluciones.dev/" }
+      }
+    </script>
   </head>
   <body>
     <canvas id="cielo" class="fondo" aria-hidden="true"></canvas>
@@ -45,6 +62,11 @@
     <details class="demo" id="demo" hidden></details>
     <dialog id="hoja"></dialog>
     <div class="aviso" id="aviso" role="status"></div>
+    <noscript>
+      <h1>encendeme: cohetes con mensajes para Año Nuevo 2027</h1>
+      <p>Tus amigos te dejan cohetes con un mensaje adentro y el 1 de enero a las 00:00 explotan.</p>
+      <p><a href="/como-funciona">Cómo funciona</a></p>
+    </noscript>
     <script src="config.js"></script>
     <script src="textos.js"></script>
     <script src="iconos.js"></script>

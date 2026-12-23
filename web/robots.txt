@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://encendeme.pages.dev/sitemap.xml

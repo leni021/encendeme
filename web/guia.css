@@ -1,0 +1,95 @@
+@font-face {
+  font-family: Dela;
+  src: url(fuentes/dela.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Hanken;
+  src: url(fuentes/hanken.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 0 20px 48px;
+  background: #0b142e;
+  color: #dfe7f8;
+  font:
+    18px/1.6 Hanken,
+    system-ui,
+    sans-serif;
+}
+header,
+main,
+footer {
+  max-width: 680px;
+  margin: 0 auto;
+}
+header {
+  padding: 22px 0 30px;
+}
+header a {
+  font:
+    400 20px/1.2 Dela,
+    sans-serif;
+  color: #fff;
+  text-decoration: none;
+}
+h1,
+h2 {
+  font-family: Dela, sans-serif;
+  font-weight: 400;
+  line-height: 1.15;
+  color: #fff;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(28px, 7vw, 42px);
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: 24px;
+  margin: 48px 0 12px;
+}
+h3 {
+  font-size: 18px;
+  margin: 24px 0 4px;
+  color: #fff;
+}
+p {
+  margin: 0 0 14px;
+}
+ol {
+  padding-left: 24px;
+}
+li {
+  margin-bottom: 8px;
+}
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  margin: 24px 0;
+}
+a {
+  color: #7ccbff;
+}
+.boton {
+  display: inline-block;
+  margin: 8px 0;
+  padding: 15px 30px;
+  border-radius: 18px;
+  background: #7ccbff;
+  color: #0b0d12;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 5px 0 #3a86b8;
+}
+footer {
+  margin-top: 56px;
+  font-size: 15px;
+}
