@@ -20,7 +20,7 @@ create table if not exists public.cohetes (
   mensaje  text not null check (char_length(mensaje) between 1 and 240),
   forma    text not null check (forma in ('flor','sauce','corazon','anillo','estrella','luna','huella',
              'palmera','racimo','espiral','sonrisa','copa','anio')),
-  color    text not null check (color in ('plata','celeste','menta','violeta','naranja','azul','verde','uva','rojo','fiesta')),
+  color    text not null check (color in ('plata','celeste','menta','violeta','naranja','azul','verde','uva','rojo','fiesta','rosa')),
   creado   timestamptz not null default now()
 );
 create index if not exists cohetes_cielo on public.cohetes (cielo, id);
