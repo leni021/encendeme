@@ -601,6 +601,19 @@ textarea {
 .opciones.n6 {
   grid-template-columns: repeat(3, 1fr);
 }
+.opciones.formas {
+  gap: 8px 7px;
+}
+.formas .tecla {
+  min-height: 82px;
+  padding: 5px 2px 7px;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.formas canvas {
+  width: 60px;
+  height: 52px;
+}
 .alta {
   flex-direction: column;
   justify-content: center;
@@ -662,6 +675,13 @@ textarea {
   grid-template-columns: repeat(6, 46px);
   justify-content: space-between;
   max-width: 400px;
+}
+.colores.cinco {
+  grid-template-columns: repeat(5, 46px);
+  gap: 10px 0;
+}
+.fiesta {
+  background: conic-gradient(#7ccbff, #b197ff, #ff6b35, #eef2f8, #74f0c4, #7ccbff) !important;
 }
 .tapa {
   width: 46px;

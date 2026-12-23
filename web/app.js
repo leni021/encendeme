@@ -361,7 +361,7 @@ function inicio() {
 
 // ---------- Personalizar ----------
 const GRUPOS = {
-  lugar: ['edificio', 'torre', 'barrio', 'casa', 'cabana', 'muelle'],
+  lugar: ['barrio', 'pileta', 'parrilla', 'edificio', 'torre', 'casa', 'cabana', 'muelle'],
   fachada: ['blanco', 'terracota', 'celeste', 'verde', 'lila', 'grafito'],
   cartel: ['blanco', 'aurora', 'oceano', 'uva', 'bosque', 'fuego'],
   luces: ['lamparitas', 'luminoso', 'neon'],
@@ -378,7 +378,9 @@ const COMBINA = {
   edificio: { piso: 'baldosas', fondo: 'ciudad', fachada: 'blanco' },
   torre: { piso: 'madera', fondo: 'ciudad', fachada: 'blanco' },
   barrio: { piso: 'baldosas', fondo: 'ciudad', fachada: 'terracota' },
-  casa: { piso: 'pasto', fondo: 'campo', fachada: 'celeste' },
+  pileta: { piso: 'baldosas', fondo: 'ciudad', fachada: 'celeste' },
+  parrilla: { piso: 'baldosas', fondo: 'ciudad', fachada: 'verde' },
+  casa: { piso: 'damero', fondo: 'ciudad', fachada: 'terracota' },
   cabana: { piso: 'nieve', fondo: 'montana', fachada: 'blanco' },
   muelle: { piso: 'madera', fondo: 'playa', fachada: 'blanco' }
 };
@@ -565,7 +567,6 @@ function personalizar(op = {}) {
 // Dibujitos de cada opción. Son constantes de acá, nunca texto de otra persona.
 function mini(grupo, v) {
   const piso = (a, b) => `<path d="M3 22 13 8h16l10 14Z" fill="${a}"/>${b}<path d="M3 22h36v4H3Z" fill="#0B0D1233"/>`;
-  const tierra = (c) => `<path d="M4 22h34v3H4Z" fill="${c}"/>`;
   const D = {
     lugar: {
       edificio:
@@ -574,12 +575,13 @@ function mini(grupo, v) {
         '<path d="M12 29V4h18v25Z" fill="#4E7CC4"/><path d="M10 3h22v2.500H10ZM10 9h22v2H10ZM10 15h22v2H10ZM10 21h22v2H10Z" fill="#C3CEE2"/>',
       barrio:
         '<path d="M8 29V12h26v17Z" fill="#C8704E"/><path d="M6 10h30v3H6Z" fill="#A5B0C4"/><path d="M10 10V5M12.500 10V5M30 10V5M32.500 10V5" stroke="#7A4C3C" stroke-width="1.300"/><path d="M16 10V5h6v5Z" fill="#3C74C9"/><path d="M12 17h7v7h-7ZM23 17h7v7h-7Z" fill="#2C426F"/>',
-      casa:
-        tierra('#4C9A6B') +
-        '<path d="M11 22v-9h20v9Z" fill="#7FB2E8"/><path d="m7 14 14-10 14 10Z" fill="#41507A"/><path d="M18.500 22v-6h5v6Z" fill="#fff"/><path d="M9 25h24l-5 5H14Z" fill="#8A6650"/>',
+      pileta:
+        '<path d="M8 30V15h26v15Z" fill="#7FB2E8"/><path d="M6 13h30v3H6Z" fill="#A5B0C4"/><path d="M19 7h16v6H19Z" fill="#2F6FD0"/><path d="M18 6h18v1.800H18Z" fill="#C3CEE2"/><path d="M12 13V4" stroke="#7F8CA8" stroke-width="1.300"/><path d="M5 6q7-7 14 0Z" fill="#FF7A3C"/><path d="M10 6q2-6 4 0Z" fill="#fff"/><circle cx="28" cy="3.600" r="2.200" fill="#C3CEE2"/><path d="M29.500 3.200h3.200l-3 1.500Z" fill="#FF7A3C"/><path d="M12 19h7v6h-7ZM23 19h7v6h-7Z" fill="#2C426F"/>',
+      parrilla:
+        '<path d="M8 30V15h26v15Z" fill="#C8704E"/><path d="M8 15h26v6l-4 2-3-2-4 3-4-3-4 2-4-2-3 1Z" fill="#74B594"/><path d="M6 13h30v3H6Z" fill="#A5B0C4"/><path d="M9 13V8l3-3V1h4v4l3 3v5Z" fill="#B9604A"/><path d="M11 8.500h6V11h-6Z" fill="#14161C"/><path d="M11 10h6v1.500h-6Z" fill="#FF7A3C"/><path d="M27 13q0-4 2.500-4t2.500 4Z" fill="#2F6FD0"/><path d="m27.300 8 2.700-5 1.800 5Z" fill="#FF7A3C"/>',
+      casa: '<path d="M8 30V13h26v17Z" fill="#C8704E"/><path d="M6 10h30v3H6ZM7 14h28v1.500H7Z" fill="#C3CEE2"/><path d="M9 10V6M14 10V6M19 10V6M24 10V6M29 10V6M33 10V6" stroke="#A5B0C4" stroke-width="1.600"/><path d="M7 4h28v2H7Z" fill="#C3CEE2"/><path d="M12 29v-7a3.500 3.500 0 0 1 7 0v7ZM23 29v-7a3.500 3.500 0 0 1 7 0v7Z" fill="#2C426F"/><path d="M11 26h9M22 26h9" stroke="#14161C" stroke-width="1.400"/>',
       cabana:
-        tierra('#A9B8D6') +
-        '<path d="M11 22v-8h20v8Z" fill="#A9754F"/><path d="M11 16.500h20M11 19.200h20" stroke="#7D5538" stroke-width="1"/><path d="m6 15 15-12 15 12-3 1.500L21 7 9 16.500Z" fill="#8FA5CF"/><path d="M18 22v-5.500h6V22Z" fill="#FFB694"/><path d="M9 25h24l-5 5H14Z" fill="#7C88A4"/>',
+        '<path d="M8 30V13h26v17Z" fill="#A9754F"/><path d="M8 17.500h26M8 21.700h26M8 26h26" stroke="#7D5538" stroke-width="1.200"/><path d="M6 10q15-3 30 0v3.500l-3 1.500-3-1.500-4 2-4-2-4 2-4-2-4 1.500-4-1.500Z" fill="#A9BBDD"/><path d="M10 10V3h5v7Z" fill="#7C88A4"/><path d="m29 1 5 9H24Z" fill="#2F7A5E"/><path d="M17 18h8v7h-8Z" fill="#FFB694"/><path d="M21 18v7M17 21.500h8" stroke="#6F4C38" stroke-width="1.200"/>',
       muelle:
         '<path d="M3 27h36v3H3Z" fill="#3A88DE"/><path d="M5 18h32v3H5Z" fill="#A9754F"/><path d="M9 21v7M21 21v7M33 21v7" stroke="#7C5943" stroke-width="2.400"/><path d="M27 18V7" stroke="#7F8CA8" stroke-width="1.600"/><path d="M17 10q10-9 20 0Z" fill="#4F94E0"/><path d="M23.500 10q3.500-9 7 0Z" fill="#C3CEE2"/>'
     },
@@ -732,14 +734,9 @@ async function dueno() {
           avisar(traducir(x));
         }
       };
-      return h(
-        'li',
-        { style: '--c:' + COLORES[c.color] },
-        h('i'),
-        h('b', {}, c.de),
-        b,
-        abierto && h('p', {}, c.mensaje)
-      );
+      const punto = h('i');
+      tenir(punto, c.color);
+      return h('li', {}, punto, h('b', {}, c.de), b, abierto && h('p', {}, c.mensaje));
     })
   );
   const act = chip(
@@ -1074,6 +1071,11 @@ function radio(nombre, clase, tecla, claves, valor, alElegir) {
   };
   return { g, elegir };
 }
+// un color de cohete en un botón o un puntito; "fiesta" son varios a la vez
+function tenir(e, color) {
+  e.style.setProperty('--c', COLORES[color] || COLORES.plata);
+  if (color === 'fiesta') e.classList.add('fiesta');
+}
 function componer() {
   const anotado = guardado.leer('borrador');
   borrador ||= anotado?.slug === cielo.slug ? anotado : null;
@@ -1102,17 +1104,18 @@ function componer() {
         x,
         estallido({
           x: 70,
-          y: b.dataset.k === 'sauce' ? 50 : 70,
-          R: 56,
+          y: { sauce: 50, palmera: 56 }[b.dataset.k] || 70,
+          R: b.dataset.k === 'anio' ? 50 : 58,
+          chico: true,
           forma: b.dataset.k,
           color: c.color,
           semilla: 9
         }),
-        b.dataset.k === 'sauce' ? 1.2 : FIGURAS.has(b.dataset.k) ? 0.8 : 0.5
+        retrato(b.dataset.k)
       );
     }
   };
-  const formas = radio(tx('comoExplota'), 'opciones n3', 'tecla alta', Object.keys(FORMAS), c.forma, (k) => {
+  const formas = radio(tx('comoExplota'), 'opciones formas', 'tecla alta', Object.keys(FORMAS), c.forma, (k) => {
     c.forma = k;
     ver();
     probar();
@@ -1120,9 +1123,9 @@ function componer() {
   for (const b of formas.g.children) b.append(h('canvas', { width: 140, height: 140 }), h('span', {}, tx(b.dataset.k)));
   const colores = radio(
     tx('color'),
-    'colores',
+    'colores cinco',
     'tapa',
-    ['violeta', 'celeste', 'menta', 'naranja', 'plata'],
+    ['violeta', 'celeste', 'menta', 'naranja', 'fiesta', 'uva', 'azul', 'verde', 'rojo', 'plata'],
     c.color,
     (k) => {
       c.color = k;
@@ -1131,7 +1134,7 @@ function componer() {
       probar();
     }
   );
-  for (const b of colores.g.children) b.style.setProperty('--c', COLORES[b.dataset.k]);
+  for (const b of colores.g.children) tenir(b, b.dataset.k);
   const msj = h('textarea', { id: 'mensajito', maxlength: 240, rows: 3, placeholder: tx('placeMensaje') }),
     cuantas = h('span', { class: 'chico' }, '240');
   msj.oninput = () => {

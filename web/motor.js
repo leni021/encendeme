@@ -1,23 +1,4 @@
-// Motor de cohetes: cielo, terraza y explosiones. Todo se calcula en función del
-// tiempo (sin estado por partícula), así la misma cuenta sirve para animar y para
-// dibujar la imagen de historias.
-const COLORES = {
-  plata: '#EEF2F8',
-  celeste: '#7CCBFF',
-  menta: '#74F0C4',
-  violeta: '#B197FF',
-  naranja: '#FF6B35'
-};
-const FORMAS = {
-  flor: 'Flor',
-  sauce: 'Sauce',
-  corazon: 'Corazón',
-  anillo: 'Anillo',
-  estrella: 'Estrella',
-  luna: 'Luna'
-};
-const FIGURAS = new Set(['corazon', 'estrella', 'luna']);
-const TAU = Math.PI * 2;
+// Motor de cohetes: el cielo, la terraza plana y los lanzamientos. Las explosiones están en explosiones.js.
 // Safari de iOS 15 no la trae y sin ella no sale la foto para historias
 CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r) {
   this.moveTo(x + r, y);
@@ -26,163 +7,6 @@ CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r) {
   this.arcTo(x, y + h, x, y, r);
   this.arcTo(x, y, x + w, y, r);
   this.closePath();
-};
-
-const azar = (semilla) => () => {
-  semilla = (semilla + 0x6d2b79f5) | 0;
-  let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
-
-function puntos(forma, semilla) {
-  const r = azar(semilla),
-    p = [];
-  const contorno = (n, f) => {
-    for (let i = 0; i < n; i++) {
-      const [x, y] = f(i / n);
-      p.push([x + (r() - 0.5) * 0.03, y + (r() - 0.5) * 0.03]);
-    }
-  };
-  if (forma === 'corazon') {
-    contorno(80, (u) => {
-      const a = u * TAU;
-      return [
-        Math.sin(a) ** 3 * 0.95,
-        -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17
-      ];
-    });
-  } else if (forma === 'estrella') {
-    const v = Array.from({ length: 11 }, (_, i) => {
-      const a = -Math.PI / 2 + (i * Math.PI) / 5,
-        d = i % 2 ? 0.42 : 1;
-      return [Math.cos(a) * d, Math.sin(a) * d];
-    });
-    contorno(90, (u) => {
-      const k = u * 10,
-        i = Math.floor(k),
-        f = k - i;
-      return [v[i][0] + (v[i + 1][0] - v[i][0]) * f, v[i][1] + (v[i + 1][1] - v[i][1]) * f];
-    });
-  } else if (forma === 'luna') {
-    // borde de afuera y borde de adentro de una luna creciente
-    contorno(62, (u) => {
-      const a = 0.85 + u * (TAU - 1.7);
-      return [0.12 + Math.cos(a) * 0.92, Math.sin(a) * 0.92];
-    });
-    contorno(40, (u) => {
-      const a = 1.27 + u * (TAU - 2.54);
-      return [0.51 + Math.cos(a) * 0.724, Math.sin(a) * 0.724];
-    });
-  } else if (forma === 'anillo') {
-    const g = (r() - 0.5) * 0.7,
-      c = Math.cos(g),
-      s = Math.sin(g);
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * TAU,
-        x = Math.cos(a),
-        y = Math.sin(a) * 0.42;
-      p.push([x * c - y * s, x * s + y * c]);
-    }
-    for (let i = 0; i < 26; i++) {
-      const a = r() * TAU,
-        d = 0.34 * Math.sqrt(r());
-      p.push([Math.cos(a) * d, Math.sin(a) * d]);
-    }
-  } else {
-    const n = forma === 'sauce' ? 64 : 120;
-    for (let i = 0; i < n; i++) {
-      const z = r() * 2 - 1,
-        a = r() * TAU,
-        q = Math.sqrt(1 - z * z),
-        d = forma === 'sauce' ? 0.72 + r() * 0.28 : 0.86 + r() * 0.14;
-      p.push([Math.cos(a) * q * d, z * d]);
-    }
-    if (forma === 'flor')
-      for (let i = 0; i < 46; i++) {
-        const a = r() * TAU,
-          d = 0.3 + r() * 0.28;
-        p.push([Math.cos(a) * d, Math.sin(a) * d]);
-      }
-  }
-  if (FIGURAS.has(forma)) {
-    const n = p.length;
-    for (let i = 0; i < n; i += 2) {
-      const d = 0.8 + r() * 0.16;
-      p.push([p[i][0] * d, p[i][1] * d]);
-    }
-  }
-  return p;
-}
-
-const vida = (forma) => (forma === 'sauce' ? 3.8 : FIGURAS.has(forma) ? 3.2 : 2.6);
-
-function dibujarEstallido(ctx, b, t) {
-  const total = vida(b.forma);
-  if (t <= 0 || t >= total) return;
-  const fig = FIGURAS.has(b.forma),
-    sauce = b.forma === 'sauce',
-    R = b.R;
-  const donde = (p, tt) => {
-    tt = Math.max(0, tt);
-    const e = 1 - Math.exp(-(sauce ? 2.1 : 3.4) * tt);
-    const g = sauce ? 0.13 * tt * tt : fig ? 0.07 * Math.max(0, tt - 1.3) ** 2 : 0.07 * tt * tt;
-    return [b.x + p[0] * R * e, b.y + (p[1] * e + g) * R];
-  };
-  const quieto = fig ? 1.8 : 1;
-  const alfa = (b.tenue || 1) * (t < quieto ? 1 : Math.max(0, 1 - (t - quieto) / (total - quieto)));
-  const cola = sauce ? 0.6 : fig ? 0.22 : 0.34;
-  const u = Math.max(1, R / 95);
-  ctx.save();
-  ctx.lineCap = 'round';
-  if (t < 0.35) {
-    const f = 1 - t / 0.35,
-      h = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, R * 0.9);
-    h.addColorStop(0, '#fff');
-    h.addColorStop(0.12, b.hex);
-    h.addColorStop(1, b.hex + '00');
-    ctx.globalAlpha = f * 0.75 * (b.tenue || 1);
-    ctx.fillStyle = h;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, R * 0.9, 0, TAU);
-    ctx.fill();
-  }
-  for (let grupo = 0; grupo < 2; grupo++) {
-    const titila = t > quieto ? 0.55 + 0.45 * Math.sin(t * 26 + grupo * 3) : 1;
-    const largo = new Path2D(),
-      corto = new Path2D();
-    for (let i = grupo; i < b.pts.length; i += 2) {
-      const p = b.pts[i],
-        a = donde(p, t),
-        m = donde(p, t - cola * 0.35),
-        z = donde(p, t - cola);
-      largo.moveTo(z[0], z[1]);
-      largo.lineTo(m[0], m[1]);
-      largo.lineTo(a[0], a[1]);
-      corto.moveTo(m[0], m[1]);
-      corto.lineTo(a[0], a[1] + 0.01);
-    }
-    ctx.strokeStyle = b.hex;
-    ctx.globalAlpha = alfa * 0.13;
-    ctx.lineWidth = 9 * u;
-    ctx.stroke(corto);
-    ctx.globalAlpha = alfa * 0.55;
-    ctx.lineWidth = 1.5 * u;
-    ctx.stroke(largo);
-    ctx.globalAlpha = alfa * titila;
-    ctx.lineWidth = (fig ? 3.2 : 2.3) * u;
-    ctx.stroke(corto);
-    ctx.strokeStyle = '#fff';
-    ctx.globalAlpha = alfa * titila * Math.max(0.25, 1 - t * 0.8);
-    ctx.lineWidth = 1.1 * u;
-    ctx.stroke(corto);
-  }
-  ctx.restore();
-}
-
-const estallido = (o) => {
-  const semilla = o.semilla ?? (Math.random() * 1e9) | 0;
-  return { ...o, hex: COLORES[o.color] || COLORES.plata, pts: puntos(o.forma, semilla) };
 };
 
 // Una cañita parada en su botella. (x, y) es el punto de apoyo sobre la pared.
@@ -375,28 +199,6 @@ function dibujarCiudad(ctx, W, H, base, e = 1) {
   fila('#11141C', 22, 48, 40, true);
 }
 
-// Una letra convertida en chispas: puntos en unidades de "tamaño de letra", centrados.
-const letras = new Map();
-function chispasDe(ch) {
-  if (letras.has(ch)) return letras.get(ch);
-  const q = document.createElement('canvas');
-  q.width = q.height = 200;
-  const x = q.getContext('2d', { willReadFrequently: true }),
-    r = azar(ch.codePointAt(0)),
-    pts = [];
-  x.font = '100px Dela, Hanken, sans-serif';
-  x.textAlign = 'center';
-  x.fillText(ch, 100, 136);
-  const ancho = x.measureText(ch).width / 100,
-    d = x.getImageData(0, 0, 200, 200).data;
-  for (let j = 0, y = 2; y < 200; y += 6, j++)
-    for (let i = 2 + (j % 2) * 3; i < 200; i += 6)
-      if (d[(y * 200 + i) * 4 + 3] > 130)
-        pts.push([(i - 100 + (r() - 0.5) * 1.6) / 100, (y - 100 + (r() - 0.5) * 1.6) / 100]);
-  const l = { ancho: ancho || 0.35, pts };
-  letras.set(ch, l);
-  return l;
-}
 const TINTAS = ['plata', 'menta', 'celeste', 'violeta'];
 
 const ESTILO = {
@@ -663,8 +465,17 @@ class Motor {
       this.proximo = t + (this.ambiente === 'calma' ? 2.8 + Math.random() * 2 : 1.1 + Math.random() * 1.1);
       this.lanzar({ x: 0.1 + Math.random() * 0.8, y: 0.02 + Math.random() * 0.36, tenue: 0.8 });
     }
-    this.estallidos = this.estallidos.filter((b) => t - b.t0 < vida(b.forma) + (this.quieto ? 3 : 0));
-    for (const b of this.estallidos) dibujarEstallido(ctx, b, this.quieto ? 0.9 : t - b.t0);
+    this.estallidos = this.estallidos.filter((b) => t - b.t0 < b.vida + (this.quieto ? 3 : 0));
+    const muchos = this.estallidos.length > 4;
+    for (const b of this.estallidos) {
+      b.simple = this.lento || (muchos && t - b.t0 > 0.9); // con el cielo lleno, las viejas van más simples
+      dibujarEstallido(ctx, b, this.quieto ? retrato(b.forma) : t - b.t0);
+      // las que explotan en cadena vuelven a iluminar la terraza
+      while (b.pulsos.length && t - b.t0 > b.pulsos[0]) {
+        b.pulsos.shift();
+        this.mundo?.destello({ ...b, R: b.R * 0.45 });
+      }
+    }
     const llegaron = [],
       base = this.base;
     this.vuelos = this.vuelos.filter((v) => {
@@ -684,22 +495,7 @@ class Motor {
         const e = 1 - (1 - q) ** 2.2;
         return [v.x0 + (v.b.x - v.x0) * e + Math.sin(q * 14) * 2, base - 20 + (v.b.y - base + 20) * e];
       };
-      const a = en(p),
-        z = en(Math.max(0, p - 0.16)),
-        g = ctx.createLinearGradient(z[0], z[1], a[0], a[1]);
-      g.addColorStop(0, v.b.hex + '00');
-      g.addColorStop(1, v.b.hex);
-      ctx.strokeStyle = g;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(z[0], z[1]);
-      ctx.lineTo(a[0], a[1]);
-      ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(a[0], a[1], 2.4, 0, TAU);
-      ctx.fill();
+      dibujarSubida(ctx, en, p, v.b.hex, this.lento);
       return true;
     });
     for (const v of llegaron) {
@@ -774,11 +570,7 @@ function dibujarHistoria(canvas, { modo, cohetes = [], cantidad = 0 }, motor) {
       ];
   sitios.forEach(([x, y, R], i) => {
     const c = muestra[i % muestra.length];
-    dibujarEstallido(
-      ctx,
-      estallido({ x, y, R, forma: c.forma, color: c.color, semilla: 77 + i }),
-      c.forma === 'sauce' ? 1.25 : FIGURAS.has(c.forma) ? 0.8 : 0.5
-    );
+    dibujarEstallido(ctx, estallido({ x, y, R, forma: c.forma, color: c.color, semilla: 77 + i }), retrato(c.forma));
   });
   if (motor?.mundo)
     ctx.drawImage(

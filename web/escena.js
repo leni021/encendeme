@@ -17,6 +17,16 @@ const PALETAS = {
   fuego: ['#FFA06A', '#F1683A', '#D6402C']
 };
 
+// "fiesta" va pasando de un color a otro
+const TONOS = ['#7CCBFF', '#B197FF', '#FF6B35', '#EEF2F8', '#74F0C4'].map((c) => new T.Color(c));
+const pintarDe = (destino, color, t) => {
+  if (color !== 'fiesta') return destino.set(COLORES[color] || COLORES.plata);
+  const u = (((t * 0.55) % 5) + 5) % 5,
+    i = Math.floor(u),
+    f = min(1, max(0, (u - i - 0.45) / 0.55));
+  return destino.copy(TONOS[i]).lerp(TONOS[(i + 1) % 5], f);
+};
+
 class Mundo {
   constructor(lienzo, glifos, motor) {
     this.lienzo = lienzo;
@@ -287,8 +297,10 @@ class Mundo {
       this.s.remove(this.lugar.grupo);
       this.lugar.grupo.traverse((m) => {
         m.geometry?.dispose();
-        m.material?.map?.dispose();
-        m.material?.dispose();
+        for (const k of [].concat(m.material || [])) {
+          k.map?.dispose();
+          k.dispose();
+        }
       });
     }
     this.lugar = hacerLugar(e.lugar, e.fachada);
@@ -653,19 +665,8 @@ class Mundo {
       if (l.neon) l.neon.visible = !!neon;
       l.aro?.color.copy(l.tinta).multiplyScalar(blanco ? 0.62 : 0.5);
       l.brillo.material.color.copy(blanco ? new T.Color('#9dbcff') : l.tinta);
-      const pared = ['casa', 'cabana'].includes(e.lugar);
-      l.halo = ({ luminoso: 0.5, neon: 0.42, lamparitas: 0.16 }[modo] ?? 0.16) * (pared ? 0.35 : 1);
-      l.nucleo = l.tinta.clone().lerp(W, pared ? 0.9 : 0.62);
-      if (l.aire) {
-        const b = pared ? T.NormalBlending : T.AdditiveBlending;
-        if (l.aire.blending !== b) {
-          l.aire.blending = b;
-          l.aire.needsUpdate = true;
-        }
-        l.neon.children[1].position.z = pared ? -0.075 : 0;
-        l.plena = pared;
-        l.hondo = blanco ? new T.Color('#3E6FD0') : l.tinta.clone().multiplyScalar(0.62);
-      }
+      l.halo = { luminoso: 0.5, neon: 0.42, lamparitas: 0.16 }[modo] ?? 0.16;
+      l.nucleo = l.tinta.clone().lerp(W, 0.62);
     });
   }
   acomodar() {
@@ -697,7 +698,7 @@ class Mundo {
 
   // ---------- juguetes ----------
   armarJuguetes() {
-    this.J = hacerJuguetes();
+    this.J = hacerJuguetes((ch) => this.forma(ch).geo);
     this.lisos = pintada({ roughness: 0.36 });
     this.sitios = new Map();
     const h = (g, m, s = true) => {
@@ -714,6 +715,9 @@ class Mundo {
         { a: h(j.tinte, pintada({ roughness: 0.3 })), b: h(j.fijo, this.lisos), n: 0 }
       ])
     );
+    // El color tiene que existir desde el primer cuadro. Si aparece después, puede caer en un cuadro en el
+    // que three.js no lo sube a la placa y los cohetes quedan negros hasta recargar.
+    for (const F of Object.values(this.filas3)) F.a.setColorAt(0, new T.Color('#fff'));
     this.iChispa = h(new T.SphereGeometry(0.04, 10, 8), new T.MeshBasicMaterial({ color: '#fff' }), false);
     // el lugar que espera al próximo: un aro de luz en el piso y un juguete que se adivina
     this.hueco = new T.Group();
@@ -849,6 +853,7 @@ class Mundo {
       this.clave = clave;
       this.grande.clear();
       this.grande.add((this.cg = this.suelto(forma, COLORES[d.color] || COLORES.plata)), this.tarjeta);
+      pintarDe(this.cg.children[0].material.color, d.color, this.t);
       this.cambio = this.t;
     }
     if (d.de === this.rotulo) return;
@@ -1085,17 +1090,12 @@ class Mundo {
       if (l.brillo) l.brillo.material.opacity = l.halo * min(1.2, luz);
       if (l.gas) {
         l.gas.color.copy(l.nucleo).multiplyScalar(0.2 + 0.8 * min(1, luz));
-        if (l.plena) l.aire.color.copy(l.hondo);
-        else l.aire.color.copy(l.tinta).multiplyScalar(0.55 * min(1.2, luz));
+        l.aire.color.copy(l.tinta).multiplyScalar(0.55 * min(1.2, luz));
       }
       l.foco?.color.setScalar(0.35 + 0.65 * min(1, luz));
       return true;
     });
-    this.brillo.intensity = vivas
-      ? (this.estilo.luces === 'lamparitas' ? 2.4 : 5) *
-        (['casa', 'cabana'].includes(this.estilo.lugar) ? 0.3 : 1) *
-        this.verCartel
-      : 0;
+    this.brillo.intensity = vivas ? (this.estilo.luces === 'lamparitas' ? 2.4 : 5) * this.verCartel : 0;
     if (vivas)
       this.brillo.color
         .copy(this.letras.find((l) => !l.chau && l.ch !== ' ').tinta)
@@ -1103,6 +1103,7 @@ class Mundo {
     if (this.lugar) {
       const u = this.pop && !q ? exp(-8 * (t - this.pop)) * cos((t - this.pop) * 18) : 0;
       this.lugar.grupo.scale.set(1 + u * 0.035, 1 - u * 0.09, 1 + u * 0.035);
+      if (!q) this.lugar.anima?.(t);
     }
     // juguetes en el piso, como regalos
     const P = M.parados,
@@ -1149,7 +1150,7 @@ class Mundo {
       o.updateMatrix();
       F.a.setMatrixAt(F.n, o.matrix);
       F.b.setMatrixAt(F.n, o.matrix);
-      F.a.setColorAt(F.n++, color.set(COLORES[c.color] || COLORES.plata));
+      F.a.setColorAt(F.n++, pintarDe(color, c.color, q ? i : t + i * 1.7));
       if (M.prendidos) {
         const v = (this.auxV ||= new T.Vector3()).set(...j.mecha).applyMatrix4(o.matrix);
         o.position.copy(v);
@@ -1204,6 +1205,7 @@ class Mundo {
     if (this.grande.visible) {
       this.grande.rotation.y = (q ? -0.1 : -0.08 + sin(t * 0.7) * 0.22) + this.giro * 2;
       this.tarjeta.rotation.z = -0.09 + (q ? 0 : sin(t * 1.9) * 0.05);
+      if (this.cg && M.grande?.color === 'fiesta' && !q) pintarDe(this.cg.children[0].material.color, 'fiesta', t);
     }
   }
   // Una foto de la escena para la imagen de historias. f = dónde tiene que entrar la terraza.

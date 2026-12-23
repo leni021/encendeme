@@ -1,23 +1,33 @@
 // Los lugares donde se arma la terraza. Cada uno recibe el color elegido y devuelve
-// { grupo, alto: hasta dónde llega lo que tiene atrás, piso: [ancho, fondo, radio] }.
+// { grupo, alto: hasta dónde llega lo que tiene atrás, piso: [ancho, fondo, radio], anima(t): lo que se mueve }.
+// Las casas de barrio están en casas.js.
 import {
   T,
   PI,
   sin,
   cos,
-  mate,
   pintada,
   soldar,
   plano,
-  volumen,
   losa,
   torno,
   tubo,
   cil,
   CAJA,
-  BOLA,
-  BOLITA
+  BOLON,
+  BOLITA,
+  BLANCO as W,
+  HOJA as H,
+  VIDRIO,
+  malla,
+  luces,
+  en,
+  aro,
+  azarFijo,
+  humo
 } from './piezas.js';
+import { barrio, pileta, parrilla } from './casas.js';
+const K2 = '#1b2133';
 
 export const FACHADAS = {
   blanco: '#DDE5F3',
@@ -26,38 +36,6 @@ export const FACHADAS = {
   verde: '#74B594',
   lila: '#A493DE',
   grafito: '#4A5674'
-};
-const W = '#f6f8fc',
-  H = ['#2f7a5e', '#3f9474', '#27664f'],
-  VIDRIO = ['#22304f', '#9cc4ff', '#ffb694', '#dbe9ff', '#5f86c9', '#22304f', '#ffcdb5'];
-const malla = (p, extra, sombra = true) => {
-  const m = new T.Mesh(soldar(p), pintada(extra));
-  m.castShadow = sombra;
-  m.receiveShadow = true;
-  return m;
-};
-const luces = (p) => new T.Mesh(soldar(p), new T.MeshBasicMaterial({ vertexColors: true })); // vidrios encendidos
-const en = (x, y, z, giro) => {
-  const c = cos(giro),
-    s = sin(giro);
-  return (dx, dy, dz) => [x + dx * c + dz * s, y + dy, z - dx * s + dz * c];
-};
-const aro = (w, d, r, borde, h, y, bisel = 0.03) => {
-  const f = plano(w, d, r);
-  f.holes.push(plano(w - borde * 2, d - borde * 2, Math.max(0.02, r - borde)));
-  return losa(f, h, y, bisel);
-};
-// techo a dos aguas: prisma con la cumbrera a lo largo de x
-const dosAguas = (largo, fondo, alto) => {
-  const s = new T.Shape();
-  s.moveTo(-fondo / 2, 0);
-  s.lineTo(fondo / 2, 0);
-  s.lineTo(0, alto);
-  s.closePath();
-  const g = new T.ExtrudeGeometry(s, { depth: largo, bevelEnabled: false });
-  g.translate(0, 0, -largo / 2);
-  g.rotateY(PI / 2);
-  return g;
 };
 const macetas = () => {
   const v = [];
@@ -79,15 +57,10 @@ const macetas = () => {
   }
   return malla(v, { roughness: 0.85 });
 };
-const isla = (borde, tierra) => [
-  [losa(plano(5.98, 4.38, 1.06), 0.2, -0.23, 0.05), borde],
-  [losa(plano(5.76, 4.16, 1), 0.5, -0.66, 0.07), tierra[0]],
-  [losa(plano(5.1, 3.5, 0.95), 0.46, -1.08, 0.12), tierra[1]],
-  [losa(plano(3.9, 2.5, 0.9), 0.44, -1.48, 0.14), tierra[2]],
-  [losa(plano(2.4, 1.3, 0.55), 0.4, -1.84, 0.13), tierra[2]]
-];
-
 const LUGARES = {
+  barrio,
+  pileta,
+  parrilla,
   edificio(F) {
     const g = new T.Group(),
       p = [
@@ -200,312 +173,326 @@ const LUGARES = {
     g.children[3].position.set(0.0, 0, 0);
     return { grupo: g, alto: 0, piso: [5.8, 4.2, 0.52] };
   },
-  barrio(F) {
-    // ladrillo a la vista, hierros de espera, tanque y ropa colgada
+  casa(F) {
+    // casona antigua: balcones de hierro, balaustrada, pérgola con glicinas y dos naranjos
     const g = new T.Group(),
-      C = '#b6bfce',
-      q = document.createElement('canvas');
-    q.width = q.height = 256;
-    const x = q.getContext('2d'),
-      r = azar(3);
-    x.fillStyle = '#8b8f98';
-    x.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 8; i++)
-      for (let k = -1; k < 4; k++) {
-        const v = (200 + r() * 55) | 0;
-        x.fillStyle = `rgb(${v},${v},${v})`;
-        x.fillRect(k * 64 + (i % 2) * 32 + 2, i * 32 + 2, 60, 28);
-      }
-    const tx = new T.CanvasTexture(q);
-    tx.colorSpace = T.SRGBColorSpace;
-    tx.wrapS = tx.wrapT = T.RepeatWrapping;
-    tx.anisotropy = 8;
-    const casa = new T.BoxGeometry(5.6, 9, 4),
-      uv = casa.attributes.uv,
-      nn = casa.attributes.normal;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (Math.abs(nn.getX(i)) > 0.5 ? 4 : 5.6), uv.getY(i) * 9);
-    const muro = new T.Mesh(casa, mate(F, { map: tx, roughness: 0.9 }));
-    muro.position.y = -4.7;
-    muro.receiveShadow = true;
-    g.add(muro);
-    const p = [
-        [losa(plano(5.92, 4.32, 0.1), 0.2, -0.2), C],
-        [aro(5.92, 4.32, 0.1, 0.12, 0.09, -0.02, 0.015), C]
+      p = [
+        [aro(5.98, 4.38, 0.16, 0.15, 0.1, -0.02, 0.02), W],
+        [losa(plano(5.98, 4.38, 0.14), 0.12, -0.15), W],
+        [losa(plano(5.84, 4.24, 0.12), 0.1, -0.26), '#e3e9f4'],
+        [CAJA, F, [0, -4.75, 0], [0, 0, 0], [5.6, 9, 4]]
       ],
-      v = [];
-    for (const y of [-2.35, -4.55]) p.push([CAJA, C, [0, y, 0], [0, 0, 0], [5.68, 0.2, 4.08]]);
-    for (const a of [-1, 1])
-      for (const b of [-1, 1]) {
-        p.push([CAJA, C, [2.72 * a, -4.7, 1.93 * b], [0, 0, 0], [0.24, 9, 0.24]]);
-        const h = b < 0 ? 0.42 : 0.2;
-        p.push([CAJA, C, [2.78 * a, h / 2, 1.98 * b], [0, 0, 0], [0.24, h, 0.24]]);
-        for (const c of [-1, 1])
-          for (const d of [-1, 1])
-            p.push([
-              cil(0.012, 0.012, 0.3, 6),
-              '#7a4c3c',
-              [2.78 * a + c * 0.07, h + 0.15, 1.98 * b + d * 0.07],
-              [d * 0.05, 0, c * 0.05]
-            ]);
-      }
+      v = [],
+      K = '#27304a',
+      r = azarFijo(11);
+    for (let k = 0; k < 22; k++) p.push([CAJA, W, [-2.73 + k * 0.26, -0.35, 2.06], [0, 0, 0], [0.12, 0.13, 0.12]]);
+    p.push([CAJA, W, [0, -0.45, 2.02], [0, 0, 0], [5.72, 0.05, 0.12]]);
+    // balaustrada: atrás y a los costados
+    const balaustre = torno(
+      [
+        [0, 0],
+        [0.05, 0],
+        [0.05, 0.03],
+        [0.028, 0.06],
+        [0.05, 0.14],
+        [0.022, 0.26],
+        [0.045, 0.3],
+        [0.045, 0.33],
+        [0, 0.33]
+      ],
+      10
+    );
+    for (let k = 0; k < 19; k++) p.push([balaustre, W, [-2.52 + k * 0.28, 0.06, -2.08]]);
+    for (const l of [-1, 1]) {
+      for (let k = 0; k < 6; k++) p.push([balaustre, W, [2.88 * l, 0.06, -1.78 + k * 0.28]]);
+      p.push(
+        [CAJA, W, [2.88 * l, 0.42, -1.05], [0, 0, 0], [0.15, 0.07, 1.98]],
+        [CAJA, W, [2.86 * l, 0.27, -2.06], [0, 0, 0], [0.24, 0.5, 0.24]],
+        [CAJA, W, [2.88 * l, 0.27, -0.12], [0, 0, 0], [0.22, 0.5, 0.22]],
+        [BOLON, W, [2.86 * l, 0.63, -2.06], [0, 0, 0], [0.13, 0.13, 0.13]],
+        [BOLON, W, [2.88 * l, 0.62, -0.12], [0, 0, 0], [0.12, 0.12, 0.12]]
+      );
+    }
+    p.push([CAJA, W, [0, 0.42, -2.08], [0, 0, 0], [5.6, 0.07, 0.15]]);
+    // fachada: puertas altas con arco y balcón
+    const puerta = (X, y, n) => {
+      p.push(
+        [CAJA, W, [X, y, 2.01], [0, 0, 0], [0.92, 1.5, 0.06]],
+        [cil(0.46, 0.46, 0.06, 32), W, [X, y + 0.75, 2.01], [PI / 2, 0, 0]],
+        [CAJA, W, [X, y + 1.2, 2.05], [0, 0, 0], [0.16, 0.24, 0.1]],
+        [CAJA, W, [X, y - 0.05, 2.062], [0, 0, 0], [0.045, 1.4, 0.02]],
+        [CAJA, W, [X, y + 0.68, 2.062], [0, 0, 0], [0.76, 0.05, 0.02]],
+        [CAJA, W, [X, y - 0.8, 2.16], [0, 0, 0], [1.24, 0.08, 0.36]]
+      );
+      const c = VIDRIO[(n * 3 + 1) % 7];
+      v.push(
+        [CAJA, c, [X, y, 2.045], [0, 0, 0], [0.76, 1.44, 0.01]],
+        [cil(0.38, 0.38, 0.01, 32), c, [X, y + 0.72, 2.045], [PI / 2, 0, 0]]
+      );
+      for (let k = -4; k <= 4; k++) p.push([cil(0.011, 0.011, 0.42, 6), K, [X + k * 0.135, y - 0.55, 2.32]]);
+      for (const h of [-0.34, -0.44, -0.74]) p.push([CAJA, K, [X, y + h, 2.32], [0, 0, 0], [1.14, 0.022, 0.022]]);
+      for (let k = -3; k <= 3; k += 2)
+        p.push([new T.TorusGeometry(0.055, 0.009, 5, 14), K, [X + k * 0.135, y - 0.6, 2.32]]);
+      for (const l of [-1, 1]) p.push([CAJA, K, [X + 0.56 * l, y - 0.34, 2.19], [0, 0, 0], [0.022, 0.022, 0.26]]);
+      if (n % 2 === 0)
+        for (let k = 0; k < 9; k++)
+          p.push([
+            BOLITA,
+            k % 3 === 1 ? '#a493de' : H[k % 3],
+            [X - 0.42 + k * 0.105, y - 0.3 - (k % 2) * 0.09, 2.34],
+            [0, k, 0],
+            [0.09, 0.08, 0.075]
+          ]);
+    };
     let n = 0;
-    for (const y of [-1.2, -3.45, -5.7]) {
-      for (const X of [-1.7, 0, 1.7]) {
+    for (const y of [-1.95, -4.6]) {
+      for (const X of [-1.8, 0, 1.8]) puerta(X, y, n++);
+      for (const X of [-2.7, -0.9, 0.9, 2.7])
         p.push(
-          [CAJA, W, [X, y, 2], [0, 0, 0], [1.02, 1.02, 0.08]],
-          [CAJA, C, [X, y - 0.56, 2.05], [0, 0, 0], [1.16, 0.08, 0.2]]
+          [CAJA, W, [X, y - 0.1, 2.02], [0, 0, 0], [0.17, 2.4, 0.07]],
+          [CAJA, W, [X, y + 1.14, 2.04], [0, 0, 0], [0.26, 0.12, 0.13]]
         );
-        v.push([CAJA, VIDRIO[(n++ * 3 + 1) % 7], [X, y, 2.045], [0, 0, 0], [0.88, 0.88, 0.01]]);
-        for (let k = -3; k <= 3; k++)
-          p.push([CAJA, '#27304a', [X + k * 0.13, y, 2.1], [0, 0, 0], [0.022, 0.94, 0.022]]);
-        for (const h of [-0.3, 0.3]) p.push([CAJA, '#27304a', [X, y + h, 2.1], [0, 0, 0], [0.9, 0.022, 0.022]]);
-      }
+      p.push([CAJA, W, [0, y - 1.34, 2.01], [0, 0, 0], [5.72, 0.12, 0.14]]);
       for (const l of [-1, 1]) {
-        p.push([CAJA, W, [2.8 * l, y, 0.3], [0, 0, 0], [0.08, 0.9, 0.9]]);
-        v.push([CAJA, VIDRIO[(n++ * 3) % 7], [2.846 * l, y, 0.3], [0, 0, 0], [0.01, 0.76, 0.76]]);
+        p.push([CAJA, W, [2.8 * l, y, 0.2], [0, 0, 0], [0.06, 1.5, 0.9]]);
+        v.push([CAJA, VIDRIO[(n++ * 3) % 7], [2.835 * l, y, 0.2], [0, 0, 0], [0.01, 1.36, 0.74]]);
       }
     }
-    // tanque
-    p.push(
-      [CAJA, C, [-2.05, 0.14, -1.45], [0, 0, 0], [0.8, 0.28, 0.7]],
-      [
-        torno(
-          [
-            [0, 0],
-            [0.33, 0],
-            [0.35, 0.05],
-            [0.35, 0.5],
-            [0.3, 0.6],
-            [0.13, 0.68],
-            [0.13, 0.74],
-            [0, 0.74]
-          ],
-          28
-        ),
-        '#3c74c9',
-        [-2.05, 0.28, -1.45]
-      ],
-      ...[0.14, 0.28, 0.42].map((h) => [
-        new T.TorusGeometry(0.35, 0.014, 6, 30),
-        '#5c90dd',
-        [-2.05, 0.28 + h, -1.45],
-        [PI / 2, 0, 0]
-      ])
-    );
-    // soga con ropa
-    const y0 = 2.72,
-      Z = -1.72,
-      cae = (X) => y0 - 0.16 * (1 - (X / 2.5) ** 2);
-    for (const l of [-1, 1]) p.push([cil(0.035, 0.035, y0, 10), '#8794b0', [2.5 * l, y0 / 2, Z]]);
-    p.push([
-      tubo(
-        Array.from({ length: 11 }, (_, i) => [-2.5 + i * 0.5, cae(-2.5 + i * 0.5), Z]),
-        0.011,
-        40
-      ),
-      W
-    ]);
-    const f = (pts) => {
-      const s = new T.Shape();
-      pts.forEach(([a, b], i) => (i ? s.lineTo(a, b) : s.moveTo(a, b)));
-      return volumen(s, 0.04, 0.008, 2);
-    };
-    const remera = f([
-        [-0.16, 0],
-        [-0.3, -0.09],
-        [-0.24, -0.21],
-        [-0.17, -0.17],
-        [-0.17, -0.5],
-        [0.17, -0.5],
-        [0.17, -0.17],
-        [0.24, -0.21],
-        [0.3, -0.09],
-        [0.16, 0],
-        [0.07, -0.05],
-        [-0.07, -0.05]
-      ]),
-      corto = f([
-        [-0.19, 0],
-        [-0.21, -0.36],
-        [-0.03, -0.36],
-        [0, -0.16],
-        [0.03, -0.36],
-        [0.21, -0.36],
-        [0.19, 0]
-      ]),
-      media = f([
-        [-0.05, 0],
-        [-0.05, -0.25],
-        [-0.04, -0.32],
-        [0.09, -0.32],
-        [0.1, -0.25],
-        [0.05, -0.21],
-        [0.05, 0]
+    // pérgola
+    for (const x of [-2.5, 2.5])
+      for (const z of [-1.92, -1.25]) p.push([CAJA, W, [x, 1.2, z], [0, 0, 0], [0.09, 2.4, 0.09]]);
+    for (const z of [-1.92, -1.25]) p.push([CAJA, W, [0, 2.4, z], [0, 0, 0], [5.4, 0.09, 0.08]]);
+    for (let k = 0; k < 12; k++) p.push([CAJA, W, [-2.53 + k * 0.46, 2.48, -1.58], [0, 0, 0], [0.05, 0.07, 1.05]]);
+    for (let k = 0; k < 74; k++) {
+      const x = -2.65 + r() * 5.3,
+        borde = Math.abs(x) > 2 ? 0.5 * r() : 0;
+      p.push([
+        BOLITA,
+        H[k % 3],
+        [x, 2.5 + r() * 0.12 - borde, -1.95 + r() * 0.75],
+        [r(), r() * 3, r()],
+        [0.15 + r() * 0.08, 0.075, 0.12]
       ]);
-    const cuelga = (geo, c, X, giro = 0) => {
-      p.push([geo, c, [X, cae(X), Z], [0, 0, giro]]);
-      for (const d of [-0.1, 0.1])
-        p.push([CAJA, '#ffffff', [X + d, cae(X) + 0.01, Z + 0.02], [0, 0, 0], [0.022, 0.07, 0.06]]);
-    };
-    cuelga(remera, '#7fb2e8', -1.85, 0.03);
-    cuelga(corto, '#e9eefa', -1.12, -0.03);
-    cuelga(remera, '#f4f7ff', -0.35, 0.02);
-    for (const k of [-0.1, 0, 0.1])
-      p.push([CAJA, '#7fb2e8', [-0.35 + k, cae(-0.35) - 0.28, Z + 0.04], [0, 0, 0.02], [0.05, 0.4, 0.008]]);
-    cuelga(media, '#74c9a4', 0.3);
-    cuelga(media, '#74c9a4', 0.52);
-    cuelga(
-      f([
-        [-0.26, 0],
-        [-0.26, -0.46],
-        [0.26, -0.46],
-        [0.26, 0]
-      ]),
-      '#a493de',
-      1.15,
-      -0.02
-    );
-    cuelga(remera, '#ff8a5c', 1.92, -0.03);
-    g.add(malla(p, { roughness: 0.8 }), luces(v));
-    return { grupo: g, alto: 2.8, piso: [5.72, 4.12, 0.06] };
-  },
-  casa(F) {
-    // casa con jardín, sobre una isla de pasto
-    const g = new T.Group(),
-      p = isla('#4c9a6b', ['#8a6650', '#6f5142', '#5a4237']),
-      v = [],
-      Z = -1.66,
-      T1 = '#41507a';
-    p.push(
-      [CAJA, F, [0, 0.86, Z], [0, 0, 0], [4.5, 1.72, 0.94]],
-      [CAJA, W, [0, 0.08, Z], [0, 0, 0], [4.58, 0.16, 1.02]],
-      [dosAguas(4.95, 1.42, 0.95), T1, [0, 1.7, Z]],
-      [CAJA, W, [0, 1.71, Z + 0.7], [0, 0, 0], [4.98, 0.07, 0.07]]
-    );
-    for (let k = 1; k < 5; k++)
-      p.push([CAJA, '#53648f', [0, 1.7 + k * 0.19, Z + 0.715 - k * 0.142], [0.93, 0, 0], [4.95, 0.03, 0.04]]);
-    for (const l of [-1, 1]) p.push([CAJA, W, [2.48 * l, 2.175, Z + 0.355], [0.929, 0, 0], [0.05, 0.07, 1.2]]);
-    p.push(
-      [CAJA, '#b9654a', [1.55, 2.62, Z - 0.12], [0, 0, 0], [0.34, 0.7, 0.34]],
-      [CAJA, W, [1.55, 2.98, Z - 0.12], [0, 0, 0], [0.42, 0.08, 0.42]]
-    );
-    // mansarda con ventana redonda
-    p.push(
-      [CAJA, F, [-0.25, 2.2, Z + 0.42], [0, 0, 0], [0.8, 0.55, 0.5]],
-      [
-        (() => {
-          const d = dosAguas(0.72, 0.98, 0.36);
-          d.rotateY(PI / 2);
-          return d;
-        })(),
-        T1,
-        [-0.25, 2.46, Z + 0.36]
-      ],
-      [new T.TorusGeometry(0.17, 0.035, 10, 28), W, [-0.25, 2.25, Z + 0.68]]
-    );
-    v.push([cil(0.16, 0.16, 0.02, 24), '#ffb694', [-0.25, 2.25, Z + 0.67], [PI / 2, 0, 0]]);
-    for (const X of [-1.86, 1.86]) {
-      p.push(
-        [CAJA, W, [X, 1.02, Z + 0.48], [0, 0, 0], [0.56, 0.82, 0.07]],
-        [CAJA, W, [X, 1.02, Z + 0.525], [0, 0, 0], [0.03, 0.72, 0.02]],
-        [CAJA, W, [X, 1.06, Z + 0.525], [0, 0, 0], [0.46, 0.03, 0.02]],
-        [CAJA, '#56617a', [X, 0.57, Z + 0.56], [0, 0, 0], [0.56, 0.12, 0.14]]
-      );
-      v.push([CAJA, X < 0 ? '#ffb694' : '#cfe2ff', [X, 1.02, Z + 0.515], [0, 0, 0], [0.45, 0.7, 0.01]]);
-      for (let k = 0; k < 6; k++)
+    }
+    for (let k = 0; k < 17; k++) {
+      // racimos de glicina
+      const x = -2.5 + k * 0.312,
+        z = k % 2 ? -1.24 : -1.6,
+        l = 3 + ((k * 5) % 3);
+      for (let m = 0; m < l; m++)
         p.push([
           BOLITA,
-          k % 2 ? '#a493de' : H[1],
-          [X - 0.22 + k * 0.09, 0.66 + (k % 3) * 0.02, Z + 0.57],
+          m % 2 ? '#b7a6ee' : '#9480d8',
+          [x + sin(m * 2 + k) * 0.02, 2.37 - m * 0.085, z],
           [0, 0, 0],
-          [0.065, 0.065, 0.065]
+          [0.085 - m * 0.013, 0.06, 0.085 - m * 0.013]
         ]);
     }
+    // naranjos
     for (const l of [-1, 1]) {
-      for (let k = 0; k < 9; k++)
-        p.push(
-          [CAJA, W, [2.74 * l, 0.2, -0.86 + k * 0.23], [0, 0, 0], [0.035, 0.4, 0.1]],
-          [new T.ConeGeometry(0.07, 0.08, 4), W, [2.74 * l, 0.43, -0.86 + k * 0.23], [0, PI / 4, 0], [0.35, 1, 1]]
-        );
-      for (const h of [0.13, 0.29]) p.push([CAJA, '#dfe6f2', [2.76 * l, h, 0.06], [0, 0, 0], [0.025, 0.05, 1.98]]);
+      const x = 2.42 * l,
+        z = -0.72;
+      p.push(
+        [cil(0.21, 0.15, 0.3, 20), '#c8704e', [x, 0.16, z]],
+        [cil(0.23, 0.23, 0.06, 20), '#d98563', [x, 0.31, z]],
+        [cil(0.025, 0.035, 0.5, 8), '#6f5142', [x, 0.55, z]]
+      );
+      for (const [a, b, c, e] of [
+        [0, 0.98, 0, 0.27],
+        [0.15, 0.86, 0.08, 0.17],
+        [-0.15, 0.88, 0.05, 0.18],
+        [0.02, 1.14, -0.02, 0.18]
+      ])
+        p.push([BOLON, H[((e * 100) % 3) | 0], [x + a, b, z + c], [0, 0, 0], [e, e * 0.95, e]]);
+      for (let k = 0; k < 8; k++) {
+        const a = k * 2.4;
+        p.push([
+          BOLITA,
+          '#ff7a3c',
+          [x + cos(a) * 0.235, 0.84 + (k % 4) * 0.1, z + 0.08 + Math.abs(sin(a)) * 0.17],
+          [0, 0, 0],
+          [0.05, 0.05, 0.05]
+        ]);
+      }
     }
-    // árbol y arbustos
-    p.push(
-      [cil(0.07, 0.1, 1.1, 10), '#6f5142', [-2.42, 0.5, -1.02]],
-      ...[
-        [-2.42, 1.45, -1.02, 0.46],
-        [-2.68, 1.2, -0.94, 0.3],
-        [-2.16, 1.24, -0.9, 0.3],
-        [-2.4, 1.78, -1.05, 0.3]
-      ].map(([a, b, c, e], i) => [BOLA, H[i % 3], [a, b, c], [0, i, 0], [e, e * 0.92, e]]),
-      ...[
-        [2.42, 0.2, -1.12, 0.27],
-        [2.1, 0.16, -1.02, 0.2],
-        [-1.2, 0.16, -1.05, 0.2],
-        [1.2, 0.15, -1.04, 0.19]
-      ].map(([a, b, c, e], i) => [BOLA, H[(i + 1) % 3], [a, b, c], [0, 0, 0], [e, e * 0.85, e]])
-    );
-    g.add(malla(p, { roughness: 0.85 }), luces(v));
-    return { grupo: g, alto: 2.95, piso: [5.5, 3.9, 0.86] };
+    g.add(malla(p, { roughness: 0.78 }), luces(v));
+    return { grupo: g, alto: 2.75, piso: [5.72, 4.12, 0.08] };
   },
   cabana(F) {
-    // cabaña de troncos en la nieve
+    // refugio de montaña: troncos, piedra, nieve en la terraza y un muñeco con gorro de fiesta
     const g = new T.Group(),
-      p = isla('#f2f6fe', ['#cad7ee', '#7c88a4', '#5f6a86']),
-      v = [],
-      Z = -1.66,
       N = '#f7faff',
-      M = F === FACHADAS.blanco ? '#a9754f' : F;
-    p.push([CAJA, M, [0, 0.85, Z - 0.03], [0, 0, 0], [4.1, 1.66, 0.84]]);
-    for (let k = 0; k < 8; k++) {
-      p.push([cil(0.112, 0.112, 4.5, 14), M, [0, 0.13 + k * 0.205, Z + 0.42], [0, 0, PI / 2]]);
+      M = F === FACHADAS.blanco ? '#a9754f' : F,
+      T3 = '#6f4c38',
+      p = [
+        [losa(plano(6, 4.4, 0.3), 0.2, -0.26, 0.05), T3],
+        [aro(6.04, 4.44, 0.5, 0.26, 0.2, -0.08, 0.08), N],
+        [CAJA, M, [0, -4.8, 0], [0, 0, 0], [5.2, 9, 3.7]]
+      ],
+      v = [],
+      r = azarFijo(23);
+    // nieve amontonada en el borde y carámbanos
+    for (let k = 0; k < 26; k++) {
+      const x = -2.75 + k * 0.22;
+      p.push([BOLITA, N, [x, -0.07 - r() * 0.05, 2.14], [0, 0, 0], [0.2, 0.1 + r() * 0.05, 0.12]]);
+    }
+    for (let k = 0; k < 24; k++) {
+      const h = 0.13 + r() * 0.34;
+      p.push([
+        new T.ConeGeometry(0.035, h, 7),
+        '#d5e5ff',
+        [-2.75 + k * 0.24 + r() * 0.06, -0.24 - h / 2, 2.16],
+        [PI, 0, 0]
+      ]);
+    }
+    // troncos
+    const alto = 0.34;
+    for (let k = 0; k < 15; k++) {
+      const y = -0.46 - k * alto,
+        tono = new T.Color(M).multiplyScalar(k % 2 ? 1 : 0.9).getStyle();
+      p.push([cil(0.182, 0.182, 5.9, 14), tono, [0, y, 1.84], [0, 0, PI / 2]]);
       for (const l of [-1, 1])
         p.push(
-          [cil(0.113, 0.113, 0.9, 14), M, [2.05 * l, 0.23 + k * 0.205, Z], [PI / 2, 0, 0]],
-          [cil(0.08, 0.08, 0.02, 14), '#e3c3a4', [2.255 * l, 0.13 + k * 0.205, Z + 0.42], [0, 0, PI / 2]],
-          [cil(0.08, 0.08, 0.02, 14), '#e3c3a4', [2.05 * l, 0.23 + k * 0.205, Z + 0.455], [PI / 2, 0, 0]]
+          [cil(0.182, 0.182, 4.1, 14), tono, [2.62 * l, y - alto / 2, 0.1], [PI / 2, 0, 0]],
+          [cil(0.14, 0.14, 0.02, 16), '#e3c3a4', [2.955 * l, y, 1.84], [0, 0, PI / 2]],
+          [cil(0.14, 0.14, 0.02, 16), '#e3c3a4', [2.62 * l, y - alto / 2, 2.155], [PI / 2, 0, 0]]
         );
     }
-    p.push([dosAguas(4.7, 1.5, 1.1), '#5b4438', [0, 1.72, Z]]);
-    for (const l of [-1, 1]) p.push([CAJA, N, [0, 2.36, Z + 0.4 * l], [0.972 * l, 0, 0], [4.95, 0.15, 1.42]]);
-    p.push([cil(0.13, 0.13, 4.95, 14), N, [0, 2.87, Z], [0, 0, PI / 2]]);
-    for (let k = 0; k < 12; k++)
-      p.push([BOLITA, N, [-2.36 + k * 0.43, 1.82 - (k % 3) * 0.03, Z + 0.8], [0, 0, 0], [0.25, 0.1, 0.1]]);
+    let n = 0;
+    for (const y of [-1.42, -3.6])
+      for (const X of [-1.55, 0, 1.55]) {
+        p.push(
+          [CAJA, T3, [X, y, 2.02], [0, 0, 0], [0.96, 1.04, 0.1]],
+          [CAJA, T3, [X, y, 2.085], [0, 0, 0], [0.05, 0.86, 0.02]],
+          [CAJA, T3, [X, y + 0.06, 2.085], [0, 0, 0], [0.78, 0.05, 0.02]],
+          [CAJA, T3, [X, y - 0.56, 2.1], [0, 0, 0], [1.1, 0.07, 0.24]],
+          [BOLITA, N, [X, y - 0.5, 2.12], [0, 0, 0], [0.54, 0.07, 0.13]],
+          [BOLITA, N, [X, y + 0.55, 2.06], [0, 0, 0], [0.52, 0.06, 0.09]]
+        );
+        v.push([CAJA, ['#ffb694', '#ffcdb5', '#ffa27c'][n++ % 3], [X, y, 2.075], [0, 0, 0], [0.78, 0.86, 0.01]]);
+        for (const l of [-1, 1]) {
+          p.push([CAJA, H[0], [X + 0.6 * l, y, 2.04], [0, 0, 0], [0.24, 1, 0.05]]);
+          for (const h of [-0.3, 0, 0.3])
+            p.push([CAJA, H[1], [X + 0.6 * l, y + h, 2.07], [0, 0, 0], [0.17, 0.05, 0.02]]);
+        }
+      }
+    // chimenea de piedra
+    const X = -2.2,
+      Z = -1.5;
+    for (let f = 0; f < 11; f++)
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * 4,
+          c = Math.floor(a),
+          u = a - c - 0.4,
+          q = 0.34,
+          pos = [
+            [u * 2 * q, q],
+            [q, -u * 2 * q],
+            [-u * 2 * q, -q],
+            [-q, u * 2 * q]
+          ][c];
+        p.push([
+          BOLITA,
+          ['#8b95ab', '#a3adc2', '#78829a', '#959fb5'][(r() * 4) | 0],
+          [X + pos[0] + (f % 2 ? 0.05 : -0.03), 0.1 + f * 0.185, Z + pos[1]],
+          [r(), r(), r()],
+          [0.15 + r() * 0.03, 0.115, 0.12]
+        ]);
+      }
     p.push(
-      [CAJA, '#8b95ab', [1.45, 2.75, Z - 0.1], [0, 0, 0], [0.38, 0.9, 0.38]],
-      [BOLA, N, [1.45, 3.21, Z - 0.1], [0, 0, 0], [0.25, 0.09, 0.25]]
+      [CAJA, '#6b7590', [X, 1, Z], [0, 0, 0], [0.68, 2, 0.68]],
+      [CAJA, '#8b95ab', [X, 2.1, Z], [0, 0, 0], [0.94, 0.12, 0.94]],
+      [BOLON, N, [X, 2.17, Z], [0, 0, 0], [0.5, 0.1, 0.5]],
+      [cil(0.16, 0.16, 0.24, 16), '#5b657f', [X, 2.28, Z]]
     );
-    for (const X of [-1.86, 1.86]) {
-      p.push(
-        [CAJA, '#6f4c38', [X, 0.98, Z + 0.54], [0, 0, 0], [0.58, 0.72, 0.07]],
-        [CAJA, '#6f4c38', [X, 0.98, Z + 0.585], [0, 0, 0], [0.035, 0.6, 0.02]],
-        [CAJA, '#6f4c38', [X, 1, Z + 0.585], [0, 0, 0], [0.46, 0.035, 0.02]],
-        [BOLA, N, [X, 0.63, Z + 0.6], [0, 0, 0], [0.32, 0.06, 0.09]]
-      );
-      v.push([CAJA, '#ffb694', [X, 0.98, Z + 0.575], [0, 0, 0], [0.46, 0.6, 0.01]]);
-    }
     const pino = (x, z, e) => {
       p.push([cil(0.07, 0.09, 0.4, 8), '#5b4438', [x, 0.15 * e, z]]);
       for (let k = 0; k < 4; k++) {
-        const R = (0.52 - k * 0.11) * e,
-          y = (0.55 + k * 0.4) * e;
+        const R = (0.5 - k * 0.11) * e,
+          y = (0.52 + k * 0.38) * e;
         p.push(
-          [new T.ConeGeometry(R, 0.62 * e, 12), H[k % 3], [x, y, z]],
-          [new T.ConeGeometry(R * 0.62, 0.37 * e, 12), N, [x, y + 0.135 * e, z]]
+          [new T.ConeGeometry(R, 0.6 * e, 14), H[k % 3], [x, y, z]],
+          [new T.ConeGeometry(R * 0.64, 0.37 * e, 14), N, [x, y + 0.125 * e, z]]
         );
+        for (let m = 0; m < 5; m++) {
+          const a = m * 1.26 + k * 0.6;
+          v.push([
+            BOLITA,
+            ['#9cc4ff', '#ffb694', '#b9f7de', '#ffffff'][(m + k) % 4],
+            [x + cos(a) * R * 0.86, y - 0.21 * e, z + sin(a) * R * 0.86],
+            [0, 0, 0],
+            [0.034, 0.034, 0.034]
+          ]);
+        }
       }
     };
-    pino(-2.48, -0.78, 1.05);
-    pino(2.5, -0.9, 1.22);
+    pino(2.3, -1.45, 1.22);
+    pino(-2.55, -0.45, 0.62);
+    // esquíes clavados en la nieve
+    for (const l of [-1, 1])
+      p.push(
+        [CAJA, l < 0 ? '#ff7a3c' : '#4f94e0', [1.42 + l * 0.05, 0.8, -1.86], [0.05, 0, l * -0.13], [0.11, 1.6, 0.025]],
+        [CAJA, K2, [1.42 + l * 0.05, 0.72, -1.84], [0.05, 0, l * -0.13], [0.1, 0.16, 0.05]]
+      );
+    // muñeco de nieve
+    const mx = 2.45,
+      mz = 0.2;
+    p.push(
+      [BOLON, N, [mx, 0.2, mz], [0, 0, 0], [0.29, 0.25, 0.28]],
+      [BOLON, N, [mx, 0.56, mz], [0, 0, 0], [0.215, 0.2, 0.21]],
+      [BOLON, N, [mx, 0.86, mz], [0, 0, 0], [0.165, 0.16, 0.16]],
+      [new T.TorusGeometry(0.155, 0.045, 8, 22), '#ff7a3c', [mx, 0.725, mz], [PI / 2, 0, 0]],
+      [CAJA, '#ff7a3c', [mx - 0.1, 0.59, mz + 0.19], [-0.15, 0, 0.12], [0.08, 0.26, 0.03]],
+      [new T.ConeGeometry(0.03, 0.17, 10), '#ff6b35', [mx - 0.02, 0.86, mz + 0.22], [PI / 2, 0, 0]],
+      [new T.ConeGeometry(0.12, 0.3, 20), '#4f94e0', [mx + 0.03, 1.13, mz], [0, 0, -0.16]],
+      [BOLITA, W, [mx + 0.055, 1.28, mz], [0, 0, 0], [0.042, 0.042, 0.042]]
+    );
+    for (const l of [-1, 1])
+      p.push(
+        [BOLITA, K2, [mx - 0.01 + l * 0.055, 0.91, mz + 0.147], [0, 0, 0], [0.02, 0.024, 0.014]],
+        [
+          tubo(
+            [
+              [mx + l * 0.18, 0.6, mz],
+              [mx + l * 0.36, 0.72, mz + 0.03],
+              [mx + l * 0.46, 0.92, mz + 0.05]
+            ],
+            0.016,
+            10
+          ),
+          T3
+        ],
+        [
+          tubo(
+            [
+              [mx + l * 0.41, 0.8, mz + 0.04],
+              [mx + l * 0.52, 0.85, mz + 0.05]
+            ],
+            0.012,
+            4
+          ),
+          T3
+        ]
+      );
+    for (let k = 0; k < 5; k++)
+      p.push([
+        BOLITA,
+        K2,
+        [mx - 0.07 + k * 0.034, 0.8 - (k % 4 ? 0.014 : 0), mz + 0.15],
+        [0, 0, 0],
+        [0.011, 0.011, 0.009]
+      ]);
+    for (const h of [0.5, 0.6]) p.push([BOLITA, K2, [mx, h, mz + 0.207], [0, 0, 0], [0.02, 0.02, 0.012]]);
     for (const [x, z, e] of [
-      [-1.2, -1.02, 0.3],
-      [1.05, -1, 0.26],
-      [2.42, 0.1, 0.2],
-      [-2.5, 0.12, 0.18]
+      [-1.25, -1.86, 0.4],
+      [0.3, -1.9, 0.46],
+      [2.55, -0.72, 0.24],
+      [-2.6, 0.5, 0.22]
     ])
-      p.push([BOLA, N, [x, 0.02, z], [0, 0, 0], [e, e * 0.5, e * 0.7]]);
-    g.add(malla(p, { roughness: 0.88 }), luces(v));
-    return { grupo: g, alto: 3.1, piso: [5.5, 3.9, 0.86] };
+      p.push([BOLON, N, [x, 0.02, z], [0, 0, 0], [e, e * 0.42, e * 0.6]]);
+    const h = humo(X, 2.4, Z, 1);
+    g.add(malla(p, { roughness: 0.86 }), luces(v), h.grupo);
+    return { grupo: g, alto: 2.9, piso: [5.6, 4, 0.3], anima: h.mover };
   },
   muelle(F) {
     // muelle de madera con sombrilla
