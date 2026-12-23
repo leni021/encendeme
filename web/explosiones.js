@@ -8,6 +8,7 @@ const COLORES = {
   verde: '#45D97A',
   violeta: '#B197FF',
   uva: '#C04DFF',
+  rosa: '#FF86C3',
   naranja: '#FF6B35',
   rojo: '#FF2F2B',
   fiesta: '#DCD2FF'
@@ -23,6 +24,7 @@ const ACENTO = {
   verde: '#C9FFE6',
   violeta: '#74F0C4',
   uva: '#7CCBFF',
+  rosa: '#EEF2F8',
   naranja: '#EEF2F8',
   rojo: '#FF9A6B',
   fiesta: '#EEF2F8'

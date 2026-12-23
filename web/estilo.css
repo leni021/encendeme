@@ -676,9 +676,9 @@ textarea {
   justify-content: space-between;
   max-width: 400px;
 }
-.colores.cinco {
-  grid-template-columns: repeat(5, 46px);
-  gap: 10px 0;
+.colores.muchos {
+  grid-template-columns: repeat(6, minmax(0, 46px));
+  gap: 10px 6px;
 }
 .fiesta {
   background: conic-gradient(#7ccbff, #b197ff, #ff6b35, #eef2f8, #74f0c4, #7ccbff) !important;
@@ -693,6 +693,11 @@ textarea {
   box-shadow:
     inset 0 2px 0 #ffffff80,
     0 4px 0 color-mix(in srgb, var(--c) 62%, #0b0d12);
+}
+.muchos .tapa {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 .tapa[aria-checked='true'] {
   outline: 3px solid var(--tinta);

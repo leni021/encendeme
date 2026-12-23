@@ -1123,9 +1123,9 @@ function componer() {
   for (const b of formas.g.children) b.append(h('canvas', { width: 140, height: 140 }), h('span', {}, tx(b.dataset.k)));
   const colores = radio(
     tx('color'),
-    'colores cinco',
+    'colores muchos',
     'tapa',
-    ['violeta', 'celeste', 'menta', 'naranja', 'fiesta', 'uva', 'azul', 'verde', 'rojo', 'plata'],
+    ['violeta', 'celeste', 'menta', 'naranja', 'rosa', 'fiesta', 'uva', 'azul', 'verde', 'rojo', 'plata'],
     c.color,
     (k) => {
       c.color = k;
